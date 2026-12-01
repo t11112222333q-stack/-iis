@@ -1,0 +1,1514 @@
+-- ============================================================================
+-- MENU CONFIG (ĐỔI TÊN MENU TẠI ĐÂY)
+-- ============================================================================
+local MENU_NAME       = "MMBHub"      -- Tên menu (thông báo, nút Unload, console)
+local MENU_SUBTITLE   = "CRAZY 8 BALL" -- Phụ đề hiển thị bên cạnh tên menu
+local MENU_HEADER     = string.upper(MENU_NAME) .. "  ·  " .. MENU_SUBTITLE
+local USE_CUSTOM_LOGO = true           -- Đổi thành false để dùng icon bi số 8 mặc định
+-- ============================================================================
+
+-- KINGHUB | CRAZY 8 BALL
+-- Auto Play: wider search (contact sweep, combos, jump shots), 9-ball rules support, no feature descriptions
+
+local Players      = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService   = game:GetService("RunService")
+local UIS          = game:GetService("UserInputService")
+local RS           = game:GetService("ReplicatedStorage")
+local Lighting     = game:GetService("Lighting")
+local CoreGui      = game:GetService("CoreGui")
+local Stats        = game:GetService("Stats")
+local HttpService  = game:GetService("HttpService")
+local lp           = Players.LocalPlayer
+local genv         = getgenv()
+
+if genv.__KH_CB3_UNLOAD then pcall(genv.__KH_CB3_UNLOAD) end
+if genv.__KH_CB4_UNLOAD then pcall(genv.__KH_CB4_UNLOAD) end
+for _, n in ipairs({"KH_CB_Helpers","KH_CB2","KingHub_CB","KH_CB3","KH_CB3_Overlay","KH_CB3_ESP","KH_CB4","KH_CB4_Overlay","KH_CB4_ESP"}) do
+    local g = CoreGui:FindFirstChild(n)
+    if g then g:Destroy() end
+end
+
+local Net    = require(RS.Shared.Net)
+local Sim    = require(RS.Shared.Physics.Simulation)
+local SJ     = require(RS.Shared.Rules.ShotJudge)
+local NJ     = require(RS.Shared.Rules.NineBallJudge)
+local Config = require(RS.Shared.Config)
+local Placement
+pcall(function() Placement = require(RS.Shared.Placement) end)
+local BALL_R   = (Config.Balls and Config.Balls.RadiusInches) or 1.125
+local FIXED    = (Config.Physics and Config.Physics.FixedStep) or (1 / 240)
+local DEF_ELEV = (Config.Cue and Config.Cue.CueElevationDegrees) or 4
+local JUMP_CAP = (Config.Cue and Config.Cue.JumpCapDegrees) or 15
+
+-- 9-ball tables only have balls 1..9; 8-ball tables have 1..15
+local function isNine(state)
+    local maxId = 0
+    for _, b in ipairs(state.balls) do if b.id > maxId then maxId = b.id end end
+    if maxId >= 10 then return false end
+    if maxId > 0 then return true end
+    local ok, m = pcall(function() return Placement.mode() end)
+    return (ok and NJ.is(m)) or false
+end
+
+-- ===================== logo (your image) =====================
+local LOGO_B64 = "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"
+local logoAsset
+if USE_CUSTOM_LOGO then
+    pcall(function()
+        writefile("kh_logo.jpg", base64decode(LOGO_B64))
+        logoAsset = getcustomasset("kh_logo.jpg")
+    end)
+end
+
+-- ===================== utils =====================
+local conns = {}
+local function bind(sig, fn)
+    local c = sig:Connect(fn)
+    conns[#conns + 1] = c
+    return c
+end
+local function mk(class, props, parent)
+    local o = Instance.new(class)
+    for k, v in pairs(props) do o[k] = v end
+    if parent then o.Parent = parent end
+    return o
+end
+local function round(o, r) return mk("UICorner", {CornerRadius = r}, o) end
+local function stroke(o, color, th) return mk("UIStroke", {Color = color, Thickness = th or 1}, o) end
+local V2, U2 = Vector2.new, UDim2.new
+local FULL = UDim.new(1, 0)
+
+local C = {
+    bg = Color3.fromRGB(10, 10, 10), panel = Color3.fromRGB(14, 14, 14), row = Color3.fromRGB(20, 20, 20),
+    stroke = Color3.fromRGB(38, 38, 38), text = Color3.fromRGB(235, 235, 235), muted = Color3.fromRGB(115, 115, 115),
+    off = Color3.fromRGB(48, 48, 48), dark = Color3.fromRGB(10, 10, 10), white = Color3.fromRGB(255, 255, 255),
+}
+local ACCENTS = {
+    Color3.fromRGB(255, 255, 255), Color3.fromRGB(80, 205, 255), Color3.fromRGB(125, 255, 150),
+    Color3.fromRGB(255, 208, 70), Color3.fromRGB(255, 95, 95), Color3.fromRGB(175, 135, 255),
+}
+local accent = C.white
+local accentFns = {}
+local function onAccent(fn) accentFns[#accentFns + 1] = fn; fn(accent) end
+local function setAccent(c) accent = c; for _, f in ipairs(accentFns) do pcall(f, c) end end
+
+local F = {
+    guide = true, onlyTurn = true, followPower = true, prevPower = 60,
+    cuePath = true, objPaths = true, colorPaths = true, ghost = true, stops = true, pathTime = 8,
+    enemy = true, others = false, thick = 2, opac = 90,
+    esp = true, numbers = true, pockets = false, espAll = false, espFill = 65, day = false,
+    hud = true, hudPred = true, hudPerf = true, powerBar = true,
+    auto = false, autoDelay = 1.2, autoOnce = false,
+    afk = false, scale = 100, accentIdx = 1, menuKey = "RightShift",
+}
+
+-- ===================== AUTO-SAVE =====================
+local SAVE_FILE = "kh_cb4_settings.json"
+local DEFAULTS = {}
+for k, v in pairs(F) do DEFAULTS[k] = v end
+local TRANSIENT = {autoOnce = true}
+local loadedSaved = false
+pcall(function()
+    if isfile(SAVE_FILE) then
+        local data = HttpService:JSONDecode(readfile(SAVE_FILE))
+        if type(data) == "table" then
+            for k, v in pairs(data) do
+                if DEFAULTS[k] ~= nil and not TRANSIENT[k] and type(v) == type(DEFAULTS[k]) then F[k] = v end
+            end
+            loadedSaved = true
+        end
+    end
+end)
+if type(F.accentIdx) ~= "number" or not ACCENTS[F.accentIdx] then F.accentIdx = 1 end
+if F.menuKey == "" then F.menuKey = "RightShift" end
+accent = ACCENTS[F.accentIdx]
+
+local lastSaved = nil
+local function serialize()
+    local t = {}
+    for k, v in pairs(F) do if not TRANSIENT[k] then t[k] = v end end
+    return HttpService:JSONEncode(t)
+end
+local function saveNow()
+    local ok, s = pcall(serialize)
+    if not ok then return false end
+    if s ~= lastSaved then
+        if pcall(writefile, SAVE_FILE, s) then lastSaved = s; return true end
+    end
+    return false
+end
+pcall(saveNow)
+
+local gui = mk("ScreenGui", {Name = "KH_CB4", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100}, CoreGui)
+local overlay = mk("ScreenGui", {Name = "KH_CB4_Overlay", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 20}, CoreGui)
+local espFolder = mk("Folder", {Name = "KH_CB4_ESP"}, CoreGui)
+
+-- ===================== icons & logo =====================
+local function newIcon(kind, parent, size)
+    local root = mk("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size), AnchorPoint = V2(.5, .5), Position = U2(.5, 0, .5, 0)}, parent)
+    local tints = {}
+    local function box(w, h, x, y, corner, outline)
+        local f = mk("Frame", {BackgroundTransparency = outline and 1 or 0, BorderSizePixel = 0, AnchorPoint = V2(.5, .5),
+            Position = U2(0, x, 0, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.white}, root)
+        if corner then round(f, corner) end
+        if outline then tints[#tints + 1] = {stroke(f, C.white, 2), "Color"} else tints[#tints + 1] = {f, "BackgroundColor3"} end
+        return f
+    end
+    if kind == "path" then
+        box(6, 6, 5, 17, FULL)
+        local l = box(17, 2, 11, 11, UDim.new(0, 1)); l.Rotation = -38
+        box(7, 7, 18, 5, FULL, true)
+    elseif kind == "play" then
+        local t = mk("TextLabel", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "▶", Font = Enum.Font.GothamBold, TextSize = size * .8, TextColor3 = C.white}, root)
+        tints[#tints + 1] = {t, "TextColor3"}
+    elseif kind == "eye" then
+        box(21, 12, 11, 11, FULL, true); box(6, 6, 11, 11, FULL)
+    elseif kind == "info" then
+        box(19, 19, 11, 11, FULL, true); box(2.5, 2.5, 11, 7, FULL); box(2.5, 6.5, 11, 13.5, UDim.new(0, 1))
+    elseif kind == "table" then
+        box(21, 14, 11, 11, UDim.new(0, 4), true); box(3.5, 3.5, 7, 9, FULL); box(3.5, 3.5, 13, 13, FULL); box(3.5, 3.5, 15, 8, FULL)
+    elseif kind == "sliders" then
+        box(19, 2, 11, 5, UDim.new(0, 1)); box(19, 2, 11, 11, UDim.new(0, 1)); box(19, 2, 11, 17, UDim.new(0, 1))
+        box(6, 6, 7, 5, FULL); box(6, 6, 15, 11, FULL); box(6, 6, 9, 17, FULL)
+    end
+    return root, function(c) for _, t in ipairs(tints) do t[1][t[2]] = c end end
+end
+
+local function makeLogo(parent, size, pos)
+    if logoAsset then
+        local img = mk("ImageLabel", {Size = UDim2.fromOffset(size, size), Position = pos or U2(.5, 0, .5, 0), AnchorPoint = V2(.5, .5),
+            BackgroundColor3 = C.dark, BorderSizePixel = 0, Image = logoAsset, ScaleType = Enum.ScaleType.Crop}, parent)
+        round(img, FULL)
+        stroke(img, C.stroke, 1)
+        return img
+    end
+    local ball = mk("Frame", {Size = UDim2.fromOffset(size, size), Position = pos or U2(.5, 0, .5, 0), AnchorPoint = V2(.5, .5), BackgroundColor3 = C.white, BorderSizePixel = 0}, parent)
+    round(ball, FULL)
+    local patch = mk("Frame", {Size = UDim2.fromOffset(size * .58, size * .58), AnchorPoint = V2(.5, .5), Position = U2(.5, 0, .5, 0), BackgroundColor3 = C.dark, BorderSizePixel = 0}, ball)
+    round(patch, FULL)
+    mk("TextLabel", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "8", TextColor3 = C.white, Font = Enum.Font.GothamBlack, TextSize = size * .4}, patch)
+    return ball
+end
+
+local function makeDraggable(handle, target, onClick)
+    local dragging, startPos, startMouse, moved = false, nil, nil, false
+    handle.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging, moved = true, false
+            startMouse, startPos = i.Position, target.Position
+            local ch
+            ch = i.Changed:Connect(function()
+                if i.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    ch:Disconnect()
+                    if onClick and not moved then onClick() end
+                end
+            end)
+        end
+    end)
+    bind(UIS.InputChanged, function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            local d = i.Position - startMouse
+            if d.Magnitude > 4 then moved = true end
+            local sc = target:FindFirstChildOfClass("UIScale")
+            local k = sc and sc.Scale or 1
+            if moved then target.Position = U2(startPos.X.Scale, startPos.X.Offset + d.X / k, startPos.Y.Scale, startPos.Y.Offset + d.Y / k) end
+        end
+    end)
+end
+
+-- ===================== window =====================
+local Main = mk("Frame", {Name = "Main", AnchorPoint = V2(.5, .5), Position = U2(.5, 0, .5, 0), Size = UDim2.fromOffset(600, 410),
+    BackgroundColor3 = C.bg, BorderSizePixel = 0, ClipsDescendants = true}, gui)
+round(Main, UDim.new(0, 16))
+stroke(Main, C.stroke, 1)
+local uiScale = mk("UIScale", {Scale = 1}, Main)
+
+local Side = mk("Frame", {Size = U2(0, 66, 1, 0), BackgroundColor3 = C.panel, BorderSizePixel = 0}, Main)
+mk("Frame", {Size = U2(0, 1, 1, 0), Position = U2(1, -1, 0, 0), BackgroundColor3 = C.stroke, BorderSizePixel = 0}, Side)
+makeLogo(Side, 42, U2(.5, 0, 0, 36))
+local TabHolder = mk("Frame", {Size = U2(0, 50, 1, -150), Position = U2(0, 8, 0, 76), BackgroundTransparency = 1}, Side)
+mk("UIListLayout", {Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center}, TabHolder)
+
+local Top = mk("Frame", {Size = U2(1, -66, 0, 52), Position = U2(0, 66, 0, 0), BackgroundTransparency = 1}, Main)
+local titleLbl = mk("TextLabel", {Size = U2(0, 260, 0, 20), Position = U2(0, 20, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left}, Top)
+mk("TextLabel", {Size = U2(0, 240, 0, 14), Position = U2(1, -286, 0, 19), BackgroundTransparency = 1, Text = MENU_HEADER, TextColor3 = C.off, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right}, Top)
+local closeBtn = mk("TextButton", {Size = UDim2.fromOffset(28, 28), Position = U2(1, -40, 0, 12), BackgroundColor3 = C.row, Text = "×", TextColor3 = C.muted, Font = Enum.Font.GothamBold, TextSize = 18, AutoButtonColor = false, BorderSizePixel = 0}, Top)
+round(closeBtn, FULL)
+mk("Frame", {Size = U2(1, -24, 0, 1), Position = U2(0, 12, 1, -1), BackgroundColor3 = C.stroke, BorderSizePixel = 0}, Top)
+local Content = mk("Frame", {Size = U2(1, -66, 1, -52), Position = U2(0, 66, 0, 52), BackgroundTransparency = 1}, Main)
+makeDraggable(Top, Main)
+makeDraggable(Side, Main)
+
+local Fab = mk("Frame", {Size = UDim2.fromOffset(50, 50), Position = U2(0, 14, .5, -25), BackgroundColor3 = C.bg, BorderSizePixel = 0, Visible = false}, gui)
+round(Fab, FULL)
+makeLogo(Fab, 48)
+local fabHit = mk("TextButton", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 5}, Fab)
+local function setMenuVisible(v) Main.Visible = v; Fab.Visible = not v end
+closeBtn.MouseButton1Click:Connect(function() setMenuVisible(false) end)
+makeDraggable(fabHit, Fab, function() setMenuVisible(true) end)
+
+-- menu key (rebindable)
+local listeningKey = false
+local function inputName(i)
+    if i.KeyCode ~= Enum.KeyCode.Unknown then return i.KeyCode.Name end
+    local t = i.UserInputType
+    if t == Enum.UserInputType.MouseButton2 or t == Enum.UserInputType.MouseButton3 then return t.Name end
+    return nil
+end
+bind(UIS.InputBegan, function(i, gp)
+    if listeningKey or gp then return end
+    local n = inputName(i)
+    if n and n == F.menuKey then setMenuVisible(not Main.Visible) end
+end)
+
+-- ===================== tabs =====================
+local TABS = {
+    {id = "traj",   title = "Đường Bi",      icon = "path"},
+    {id = "auto",   title = "Tự Động Đánh",  icon = "play"},
+    {id = "visual", title = "Hiển Thị (ESP)", icon = "eye"},
+    {id = "info",   title = "Thông Tin",     icon = "info"},
+    {id = "table",  title = "Bàn Bi-a",      icon = "table"},
+    {id = "misc",   title = "Cài Đặt",       icon = "sliders"},
+}
+local pages, tabBtns, current = {}, {}, nil
+local function newPage()
+    local p = mk("ScrollingFrame", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.off,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = U2(0, 0, 0, 0), Visible = false}, Content)
+    mk("UIListLayout", {Padding = UDim.new(0, 7)}, p)
+    mk("UIPadding", {PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14)}, p)
+    return p
+end
+local function Select(id)
+    current = id
+    for _, t in ipairs(TABS) do
+        local on = t.id == id
+        pages[t.id].Visible = on
+        local b = tabBtns[t.id]
+        TweenService:Create(b.bg, TweenInfo.new(.15), {BackgroundTransparency = on and 0 or 1}):Play()
+        TweenService:Create(b.bar, TweenInfo.new(.15), {BackgroundTransparency = on and 0 or 1}):Play()
+        b.tint(on and accent or C.muted)
+        if on then titleLbl.Text = t.title end
+    end
+end
+for _, t in ipairs(TABS) do
+    pages[t.id] = newPage()
+    local btn = mk("TextButton", {Size = UDim2.fromOffset(48, 48), BackgroundTransparency = 1, Text = "", AutoButtonColor = false}, TabHolder)
+    local bg = mk("Frame", {Size = U2(1, 0, 1, 0), BackgroundColor3 = C.row, BackgroundTransparency = 1, BorderSizePixel = 0}, btn)
+    round(bg, UDim.new(0, 12))
+    local bar = mk("Frame", {Size = UDim2.fromOffset(3, 22), Position = U2(0, -8, .5, -11), BackgroundColor3 = accent, BackgroundTransparency = 1, BorderSizePixel = 0}, btn)
+    round(bar, FULL)
+    onAccent(function(c) bar.BackgroundColor3 = c end)
+    local _, tint = newIcon(t.icon, btn, 22)
+    tint(C.muted)
+    tabBtns[t.id] = {bg = bg, bar = bar, tint = tint}
+    btn.MouseButton1Click:Connect(function() Select(t.id) end)
+    btn.MouseEnter:Connect(function() if current ~= t.id then TweenService:Create(bg, TweenInfo.new(.12), {BackgroundTransparency = .6}):Play() end end)
+    btn.MouseLeave:Connect(function() if current ~= t.id then TweenService:Create(bg, TweenInfo.new(.12), {BackgroundTransparency = 1}):Play() end end)
+end
+onAccent(function(c) if current and tabBtns[current] then tabBtns[current].tint(c) end end)
+
+-- ===================== components (no descriptions) =====================
+local function Row(page, h)
+    local r = mk("Frame", {Size = U2(1, 0, 0, h), BackgroundColor3 = C.row, BorderSizePixel = 0}, page)
+    round(r, UDim.new(0, 11)); stroke(r, C.stroke, 1)
+    return r
+end
+local function Header(page, text)
+    mk("TextLabel", {Size = U2(1, 0, 0, 20), BackgroundTransparency = 1, Text = text:upper(), TextColor3 = C.muted, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left}, page)
+end
+local function lbl(parent, text, size, color, font, pos, sz, xa)
+    return mk("TextLabel", {BackgroundTransparency = 1, Text = text, TextSize = size, TextColor3 = color, Font = font, Position = pos, Size = sz, TextXAlignment = xa or Enum.TextXAlignment.Left}, parent)
+end
+local function Toggle(page, title, _desc, key, cb)
+    local row = Row(page, 40)
+    lbl(row, title, 13, C.text, Enum.Font.GothamMedium, U2(0, 14, 0, 11), U2(1, -80, 0, 18))
+    local pill = mk("Frame", {Size = UDim2.fromOffset(40, 22), Position = U2(1, -54, .5, -11), BackgroundColor3 = C.off, BorderSizePixel = 0}, row)
+    round(pill, FULL)
+    local dot = mk("Frame", {Size = UDim2.fromOffset(16, 16), Position = U2(0, 3, .5, -8), BackgroundColor3 = C.muted, BorderSizePixel = 0}, pill)
+    round(dot, FULL)
+    local function paint(animate)
+        local on = F[key]
+        local ti = TweenInfo.new(animate and .16 or 0)
+        TweenService:Create(pill, ti, {BackgroundColor3 = on and accent or C.off}):Play()
+        TweenService:Create(dot, ti, {Position = on and U2(1, -19, .5, -8) or U2(0, 3, .5, -8), BackgroundColor3 = on and C.dark or C.muted}):Play()
+    end
+    paint(false)
+    onAccent(function() paint(false) end)
+    local hit = mk("TextButton", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, Text = ""}, row)
+    hit.MouseButton1Click:Connect(function()
+        F[key] = not F[key]
+        paint(true)
+        if cb then cb(F[key]) end
+    end)
+end
+local function Slider(page, title, key, min, max, step, fmt)
+    local row = Row(page, 56)
+    lbl(row, title, 13, C.text, Enum.Font.GothamMedium, U2(0, 14, 0, 8), U2(1, -100, 0, 18))
+    local val = lbl(row, "", 12, C.muted, Enum.Font.GothamMedium, U2(1, -84, 0, 8), U2(0, 70, 0, 18), Enum.TextXAlignment.Right)
+    local bar = mk("Frame", {Size = U2(1, -28, 0, 6), Position = U2(0, 14, 0, 38), BackgroundColor3 = C.off, BorderSizePixel = 0}, row)
+    round(bar, FULL)
+    local fill = mk("Frame", {Size = U2(0, 0, 1, 0), BackgroundColor3 = accent, BorderSizePixel = 0}, bar)
+    round(fill, FULL)
+    onAccent(function(c) fill.BackgroundColor3 = c end)
+    local knob = mk("Frame", {Size = UDim2.fromOffset(14, 14), AnchorPoint = V2(.5, .5), Position = U2(0, 0, .5, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2}, bar)
+    round(knob, FULL)
+    local function set(v)
+        v = math.clamp(math.round(v / step) * step, min, max)
+        F[key] = v
+        local a = (v - min) / (max - min)
+        fill.Size = U2(a, 0, 1, 0)
+        knob.Position = U2(a, 0, .5, 0)
+        val.Text = fmt and fmt(v) or tostring(v)
+    end
+    set(F[key])
+    local dragging = false
+    local function fromInput(i)
+        set(min + (max - min) * math.clamp((i.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1))
+    end
+    local hit = mk("TextButton", {Size = U2(1, 0, 0, 28), Position = U2(0, 0, 0, 28), BackgroundTransparency = 1, Text = ""}, row)
+    hit.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true; fromInput(i) end
+    end)
+    bind(UIS.InputChanged, function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then fromInput(i) end
+    end)
+    bind(UIS.InputEnded, function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end
+    end)
+    return set
+end
+local function Button(page, text, _desc, style, cb)
+    local row = Row(page, 40)
+    local danger = style == "danger"
+    local btn = mk("TextButton", {Size = U2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false}, row)
+    lbl(row, text, 13, danger and Color3.fromRGB(255, 110, 110) or C.text, Enum.Font.GothamBold, U2(0, 14, 0, 11), U2(1, -28, 0, 18))
+    lbl(row, "›", 20, C.muted, Enum.Font.GothamBold, U2(1, -30, 0, 0), U2(0, 20, 1, 0), Enum.TextXAlignment.Center)
+    btn.MouseEnter:Connect(function() TweenService:Create(row, TweenInfo.new(.12), {BackgroundColor3 = Color3.fromRGB(28, 28, 28)}):Play() end)
+    btn.MouseLeave:Connect(function() TweenService:Create(row, TweenInfo.new(.12), {BackgroundColor3 = C.row}):Play() end)
+    btn.MouseButton1Click:Connect(function()
+        row.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        TweenService:Create(row, TweenInfo.new(.25), {BackgroundColor3 = C.row}):Play()
+        local ok, err = pcall(cb)
+        if not ok then warn("[" .. MENU_NAME .. "] " .. tostring(err)) end
+    end)
+end
+local function AccentRow(page)
+    local row = Row(page, 62)
+    lbl(row, "Màu chủ đạo", 13, C.text, Enum.Font.GothamMedium, U2(0, 14, 0, 8), U2(1, -28, 0, 18))
+    local rings = {}
+    for idx, col in ipairs(ACCENTS) do
+        local chip = mk("TextButton", {Size = UDim2.fromOffset(24, 24), Position = U2(0, 14 + (idx - 1) * 34, 0, 30), BackgroundColor3 = col, Text = "", AutoButtonColor = false, BorderSizePixel = 0}, row)
+        round(chip, FULL)
+        local ring = stroke(chip, Color3.new(1, 1, 1), 2)
+        ring.Transparency = idx == F.accentIdx and 0 or 1
+        rings[idx] = ring
+        chip.MouseButton1Click:Connect(function()
+            for k, r in ipairs(rings) do r.Transparency = k == idx and 0 or 1 end
+            F.accentIdx = idx
+            setAccent(col)
+        end)
+    end
+end
+local function KeybindRow(page)
+    local row = Row(page, 40)
+    lbl(row, "Phím ẩn/hiện menu", 13, C.text, Enum.Font.GothamMedium, U2(0, 14, 0, 11), U2(1, -150, 0, 18))
+    local btn = mk("TextButton", {Size = UDim2.fromOffset(112, 26), Position = U2(1, -126, .5, -13), BackgroundColor3 = C.off, Text = F.menuKey,
+        TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, BorderSizePixel = 0}, row)
+    round(btn, UDim.new(0, 8))
+    local cap
+    btn.MouseButton1Click:Connect(function()
+        if listeningKey then return end
+        listeningKey = true
+        btn.Text = "Nhấn phím..."
+        btn.BackgroundColor3 = accent
+        btn.TextColor3 = C.dark
+        cap = UIS.InputBegan:Connect(function(i)
+            local n = inputName(i)
+            if not n then return end
+            if n ~= "Escape" then F.menuKey = n end
+            btn.Text = F.menuKey
+            btn.BackgroundColor3 = C.off
+            btn.TextColor3 = C.text
+            cap:Disconnect()
+            task.delay(0.1, function() listeningKey = false end)
+        end)
+        conns[#conns + 1] = cap
+    end)
+end
+
+-- ===================== pages =====================
+local P = pages
+Header(P.traj, "MÔ PHỎNG CÚ ĐÁNH")
+Toggle(P.traj, "Đường dẫn hướng bi", nil, "guide")
+Toggle(P.traj, "Theo lực kéo cơ", nil, "followPower")
+Toggle(P.traj, "Chỉ hiện khi đến lượt", nil, "onlyTurn")
+Slider(P.traj, "Lực xem trước (khi chưa kéo cơ)", "prevPower", 5, 100, 1, function(v) return v .. "%" end)
+Header(P.traj, "QUỸ ĐẠO BI")
+Toggle(P.traj, "Đường đi bi cái", nil, "cuePath")
+Toggle(P.traj, "Đường đi bi mục tiêu", nil, "objPaths")
+Toggle(P.traj, "Tô màu theo số bi", nil, "colorPaths")
+Toggle(P.traj, "Bi ảo điểm chạm (Ghost Ball)", nil, "ghost")
+Toggle(P.traj, "Đánh dấu điểm dừng / vào lỗ", nil, "stops")
+Slider(P.traj, "Thời gian mô phỏng đường bi", "pathTime", 1, 12, 1, function(v) return v .. " giây" end)
+Header(P.traj, "ĐỐI THỦ")
+Toggle(P.traj, "Xem hướng ngắm đối thủ", nil, "enemy")
+Toggle(P.traj, "Hiện đường bi bàn khác", nil, "others")
+Header(P.traj, "KIỂU HIỂN THỊ")
+Slider(P.traj, "Độ dày đường kẻ", "thick", 1, 6, .5, function(v) return string.format("%.1f px", v) end)
+Slider(P.traj, "Độ rõ đường kẻ", "opac", 20, 100, 5, function(v) return v .. "%" end)
+
+local autoStatus
+Header(P.auto, "TỰ ĐỘNG ĐÁNH")
+Toggle(P.auto, "Bật tự động đánh", nil, "auto")
+Slider(P.auto, "Độ trễ trước khi đánh", "autoDelay", 0.3, 4, 0.1, function(v) return string.format("%.1f giây", v) end)
+Button(P.auto, "Đánh 1 cơ ngay lập tức", nil, nil, function() F.autoOnce = true end)
+Header(P.auto, "KẾ HOẠCH HIỆN TẠI")
+local planRow = Row(P.auto, 96)
+autoStatus = mk("TextLabel", {Size = U2(1, -28, 1, -16), Position = U2(0, 14, 0, 8), BackgroundTransparency = 1, RichText = true, Text = "Đang chờ. Hãy ngồi vào bàn và đợi đến lượt bạn.",
+    TextColor3 = C.text, Font = Enum.Font.Gotham, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.25, TextWrapped = true}, planRow)
+
+Header(P.visual, "HIỂN THỊ BI")
+Toggle(P.visual, "Hiện viền bi (ESP)", nil, "esp")
+Toggle(P.visual, "Hiện số trên bi", nil, "numbers")
+Toggle(P.visual, "Đánh dấu lỗ bàn", nil, "pockets")
+Toggle(P.visual, "Hiện tất cả bàn xung quanh", nil, "espAll")
+Slider(P.visual, "Độ đậm màu ESP", "espFill", 0, 100, 5, function(v) return v .. "%" end)
+Header(P.visual, "MÔI TRƯỜNG")
+Toggle(P.visual, "Sáng ban ngày (Daylight)", nil, "day")
+
+Header(P.info, "THANH TRẠNG THÁI (HUD)")
+Toggle(P.info, "Hiện HUD trận đấu", nil, "hud")
+Toggle(P.info, "Dự đoán kết quả cú đánh", nil, "hudPred")
+Toggle(P.info, "Thanh lực đánh", nil, "powerBar")
+Toggle(P.info, "Hiện FPS & Ping", nil, "hudPerf")
+Header(P.info, "TRẠNG THÁI TRỰC TIẾP")
+local statusRow = Row(P.info, 104)
+local statusLbl = mk("TextLabel", {Size = U2(1, -28, 1, -16), Position = U2(0, 14, 0, 8), BackgroundTransparency = 1, RichText = true, Text = "", TextColor3 = C.text,
+    Font = Enum.Font.Gotham, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.25}, statusRow)
+
+local hubRef
+local function notify(t, m) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = t, Text = m, Duration = 3}) end) end
+local function nearestTable(onlyFree)
+    local hub = hubRef
+    local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not (hub and root) then return nil end
+    local best, bd
+    for id, m in pairs(hub.matches) do
+        local pl = m.placement
+        if pl then
+            local dx, dz = pl.x - root.Position.X, pl.z - root.Position.Z
+            local d = dx * dx + dz * dz
+            local seated = 0
+            for _, s in pairs(hub.seats[id] or {}) do if type(s) == "table" and s.connected then seated += 1 end end
+            if (not onlyFree or seated < 2) and (not bd or d < bd) then best, bd = id, d end
+        end
+    end
+    return best
+end
+Header(P.table, "THAO TÁC BÀN")
+Button(P.table, "Vào bàn trống gần nhất", nil, nil, function()
+    local id = nearestTable(true)
+    if id then Net.get("RequestSeat"):FireServer(id); notify(MENU_NAME, "Đang vào bàn " .. id) else notify(MENU_NAME, "Không tìm thấy bàn trống") end
+end)
+Button(P.table, "Xếp lại bi (Rerack)", nil, nil, function()
+    local id = hubRef and hubRef.mySeat
+    if id then Net.get("RequestRerack"):FireServer(id); notify(MENU_NAME, "Đã gửi yêu cầu xếp lại bi") else notify(MENU_NAME, "Hãy ngồi vào bàn trước") end
+end)
+Button(P.table, "Rời bàn", nil, "danger", function() Net.get("RequestLeave"):FireServer() end)
+
+Header(P.misc, "GIAO DIỆN")
+AccentRow(P.misc)
+Slider(P.misc, "Tỷ lệ kích thước menu", "scale", 60, 140, 5, function(v) return v .. "%" end)
+Header(P.misc, "PHÍM TẮT")
+KeybindRow(P.misc)
+Header(P.misc, "TIỆN ÍCH")
+Toggle(P.misc, "Chống AFK (Anti-AFK)", nil, "afk")
+Header(P.misc, "LƯU CÀI ĐẶT")
+local saveRow = Row(P.misc, 40)
+lbl(saveRow, "Tự động lưu", 13, C.text, Enum.Font.GothamMedium, U2(0, 14, 0, 11), U2(.5, 0, 0, 18))
+local saveState = lbl(saveRow, "Đã lưu", 12, Color3.fromRGB(120, 255, 160), Enum.Font.GothamBold, U2(.5, 0, 0, 11), U2(.5, -14, 0, 18), Enum.TextXAlignment.Right)
+Button(P.misc, "Đặt lại cài đặt đã lưu", nil, nil, function()
+    pcall(writefile, SAVE_FILE, "{}")
+    notify(MENU_NAME, "Đã đặt lại cài đặt. Hãy chạy lại script.")
+    if genv.__KH_CB4_UNLOAD then genv.__KH_CB4_UNLOAD(true) end
+end)
+Button(P.misc, "Tắt " .. MENU_NAME, nil, "danger", function() genv.__KH_CB4_UNLOAD() end)
+
+local lastSaveCheck, lastPulse = 0, 0
+bind(RunService.Heartbeat, function()
+    uiScale.Scale = (F.scale or 100) / 100
+    local now = os.clock()
+    if now - lastSaveCheck >= 0.4 then
+        lastSaveCheck = now
+        if saveNow() then lastPulse = now end
+        saveState.Text = (now - lastPulse < 1.2) and "Đang lưu..." or "Đã lưu"
+    end
+end)
+
+-- ===================== game state access =====================
+local hubObj, inputObj, lastInputSearch = nil, nil, 0
+local function findHub()
+    if hubObj and rawget(hubObj, "snapshots") then return hubObj end
+    hubObj = nil
+    local ok, list = pcall(getconnections, Net.get("TableState").OnClientEvent)
+    if not ok then return nil end
+    for _, c in ipairs(list) do
+        local f = c.Function
+        if f then
+            local okU, ups = pcall(getupvalues, f)
+            if okU then
+                for _, v in pairs(ups) do
+                    if type(v) == "table" and rawget(v, "snapshots") and rawget(v, "matches") then hubObj = v; return v end
+                end
+            end
+        end
+    end
+end
+local function scanUpvalues(f, depth)
+    if type(f) ~= "function" then return end
+    local ok, ups = pcall(getupvalues, f)
+    if not ok then return end
+    for _, v in pairs(ups) do
+        if type(v) == "table" and rawget(v, "shootListeners") then return v end
+        if depth < 2 and type(v) == "function" then
+            local r = scanUpvalues(v, depth + 1)
+            if r then return r end
+        end
+    end
+end
+local function findInput()
+    if inputObj and rawget(inputObj, "shootListeners") then return inputObj end
+    if genv.__KH_INPUT and rawget(genv.__KH_INPUT, "shootListeners") then inputObj = genv.__KH_INPUT; return inputObj end
+    if os.clock() - lastInputSearch < 1.5 then return nil end
+    lastInputSearch = os.clock()
+    for _, sig in ipairs({UIS.TouchPinch, UIS.TouchPan, UIS.InputChanged, UIS.InputBegan, UIS.InputEnded, RunService.Heartbeat, RunService.RenderStepped}) do
+        local ok, list = pcall(getconnections, sig)
+        if ok then
+            for _, c in ipairs(list) do
+                local r = scanUpvalues(c.Function, 0)
+                if r then inputObj = r; genv.__KH_INPUT = r; return r end
+            end
+        end
+    end
+end
+
+-- ===================== table -> world fit =====================
+local fitCache = setmetatable({}, {__mode = "k"})
+local function solve3(m, r)
+    local function det(a)
+        return a[1][1] * (a[2][2] * a[3][3] - a[2][3] * a[3][2]) - a[1][2] * (a[2][1] * a[3][3] - a[2][3] * a[3][1]) + a[1][3] * (a[2][1] * a[3][2] - a[2][2] * a[3][1])
+    end
+    local D = det(m)
+    if math.abs(D) < 1e-9 then return nil end
+    local res = {}
+    for i = 1, 3 do
+        local mm = {{m[1][1], m[1][2], m[1][3]}, {m[2][1], m[2][2], m[2][3]}, {m[3][1], m[3][2], m[3][3]}}
+        for k = 1, 3 do mm[k][i] = r[k] end
+        res[i] = det(mm) / D
+    end
+    return res
+end
+local function getFit(id, folder, state)
+    local cached = fitCache[folder]
+    if cached and cached.id == id then return cached end
+    local pts = {}
+    for _, b in ipairs(state.balls) do
+        if not b.pocketed and not b.offTable then
+            local part = folder:FindFirstChild(b.id == 0 and "CueBall" or ("Ball" .. b.id))
+            if part and part:IsA("BasePart") then pts[#pts + 1] = {b.x, b.y, part.Position.X, part.Position.Z, part.Position.Y} end
+        end
+    end
+    if #pts < 3 then return nil end
+    local sxx, sxy, sx, syy, sy, n = 0, 0, 0, 0, 0, #pts
+    local bx, by, bz, cx, cy, cz, ysum = 0, 0, 0, 0, 0, 0, 0
+    for _, p in ipairs(pts) do
+        local tx, ty, wx, wz = p[1], p[2], p[3], p[4]
+        sxx += tx * tx; sxy += tx * ty; sx += tx; syy += ty * ty; sy += ty
+        bx += tx * wx; by += ty * wx; bz += wx
+        cx += tx * wz; cy += ty * wz; cz += wz
+        ysum += p[5]
+    end
+    local M = {{sxx, sxy, sx}, {sxy, syy, sy}, {sx, sy, n}}
+    local A, B = solve3(M, {bx, by, bz}), solve3(M, {cx, cy, cz})
+    if not (A and B) then return nil end
+    local maxRes = 0
+    for _, p in ipairs(pts) do
+        local ex = A[1] * p[1] + A[2] * p[2] + A[3] - p[3]
+        local ez = B[1] * p[1] + B[2] * p[2] + B[3] - p[4]
+        maxRes = math.max(maxRes, math.sqrt(ex * ex + ez * ez))
+    end
+    local fit = {id = id, A1 = A[1], A2 = A[2], A3 = A[3], B1 = B[1], B2 = B[2], B3 = B[3], y = ysum / n, scale = math.sqrt(A[1] * A[1] + B[1] * B[1]), res = maxRes}
+    if maxRes < 0.05 then fitCache[folder] = fit end
+    if maxRes > 1 then return nil end
+    return fit
+end
+
+-- ===================== ball colors =====================
+local BCOL = {
+    [1] = Color3.fromRGB(255, 208, 0),  [2] = Color3.fromRGB(70, 140, 255), [3] = Color3.fromRGB(240, 60, 60),
+    [4] = Color3.fromRGB(170, 90, 235), [5] = Color3.fromRGB(255, 130, 20), [6] = Color3.fromRGB(40, 200, 100),
+    [7] = Color3.fromRGB(200, 70, 90),
+}
+local function ballColor(id)
+    if id == 0 then return Color3.fromRGB(255, 255, 255) end
+    if id == 8 then return Color3.fromRGB(150, 150, 150) end
+    return BCOL[id > 8 and id - 8 or id] or Color3.fromRGB(255, 255, 255)
+end
+local GREEN, RED = Color3.fromRGB(80, 235, 130), Color3.fromRGB(255, 90, 90)
+
+-- ===================== shot prediction (game physics) =====================
+local function frameOf(t, n) return math.clamp(math.floor(t / FIXED + 0.5) + 1, 1, n) end
+
+local function buildEntry(state, run, snap)
+    local frames, nf = run.frames, #run.frames
+    local nb = #state.balls
+    local maxF = math.min(nf, math.floor(F.pathTime / FIXED) + 1)
+    local evFrames, pocketOf = {}, {}
+    local firstCueHit
+    local function mark(id, fi)
+        if id == nil then return end
+        local t = evFrames[id]
+        if not t then t = {}; evFrames[id] = t end
+        t[fi] = true
+    end
+    for _, e in ipairs(run.events) do
+        local fi = frameOf(e.t or 0, nf)
+        if e.type == "ballHit" then
+            mark(e.ball, fi); mark(e.other, fi)
+            if not firstCueHit and (e.ball == 0 or e.other == 0) then firstCueHit = fi end
+        elseif e.type == "railHit" then
+            mark(e.ball, fi)
+        elseif e.type == "pocket" then
+            mark(e.ball, fi)
+            pocketOf[e.ball] = e
+        end
+    end
+    local paths, cueIdx = {}, nil
+    for bi = 1, nb do
+        local id = state.balls[bi].id
+        if id == 0 then cueIdx = bi end
+        local xi, yi = (bi - 1) * 3 + 1, (bi - 1) * 3 + 2
+        local px, py = frames[1].positions[xi], frames[1].positions[yi]
+        local stop = 1
+        for fi = 2, maxF do
+            local pos = frames[fi].positions
+            local dx, dy = pos[xi] - px, pos[yi] - py
+            if dx * dx + dy * dy > 1e-8 then stop = fi end
+            px, py = pos[xi], pos[yi]
+        end
+        if stop > 1 then
+            local set = {[1] = true, [stop] = true}
+            for fi = 9, stop - 1, 8 do set[fi] = true end
+            local ev = evFrames[id]
+            if ev then for fi in pairs(ev) do if fi <= stop then set[fi] = true end end end
+            local idx = {}
+            for fi in pairs(set) do idx[#idx + 1] = fi end
+            table.sort(idx)
+            local pts = {}
+            for _, fi in ipairs(idx) do
+                local pos = frames[fi].positions
+                pts[#pts + 1] = {pos[xi], pos[yi], fi}
+            end
+            local out = {pts[1]}
+            for k = 2, #pts - 1 do
+                local a, b, c = out[#out], pts[k], pts[k + 1]
+                local keep = ev and ev[b[3]]
+                if not keep then
+                    local a1 = math.atan2(b[2] - a[2], b[1] - a[1])
+                    local a2 = math.atan2(c[2] - b[2], c[1] - b[1])
+                    keep = math.abs(((a2 - a1 + math.pi) % (2 * math.pi)) - math.pi) > 0.012
+                end
+                if keep then out[#out + 1] = b end
+            end
+            out[#out + 1] = pts[#pts]
+            paths[id] = {pts = out, pocket = pocketOf[id]}
+        end
+    end
+    local entry = {paths = paths, first = run.firstContact, pots = {}, scratch = false, power = nil}
+    if firstCueHit and cueIdx then
+        local pos = frames[firstCueHit].positions
+        entry.ghost = {pos[(cueIdx - 1) * 3 + 1], pos[(cueIdx - 1) * 3 + 2]}
+    end
+    for id, e in pairs(pocketOf) do
+        if id == 0 then entry.scratch = true else entry.pots[#entry.pots + 1] = id end
+    end
+    table.sort(entry.pots)
+    if snap then
+        local ok, r
+        if isNine(state) then
+            ok, r = pcall(NJ.resolve, state.balls, run, snap.activeTeam or 1, snap.breakShot or false, snap.requireRail)
+        else
+            ok, r = pcall(SJ.resolve, state.balls, run, snap.groups or {}, snap.activeTeam or 1, snap.breakShot or false, snap.calledPocket, snap.requireRail)
+        end
+        if ok and type(r) == "table" then entry.foul = r.foul; entry.keep = r.keep; entry.win = r.winner ~= nil end
+    end
+    return entry
+end
+
+local cache = {}
+local function predict(hub, id, shot, tag)
+    local match = hub.matches[id]
+    if not match then return nil end
+    local state = match.state
+    if not (state and state.balls) then return nil end
+    local okRest, rest = pcall(Sim.isAtRest, state)
+    if okRest and not rest then return nil end
+    local cs = 0
+    pcall(function() cs = Sim.checksum(state.balls) end)
+    local key = string.format("%d|%d|%.4f|%.3f|%.2f|%.2f|%.0f|%d", id, cs, shot.angle, shot.power, shot.spin.x, shot.spin.y, shot.elevation, F.pathTime)
+    local ck = id .. tag
+    local c = cache[ck]
+    if c and c.key == key then return c.entry end
+    local now = os.clock()
+    if c and now - c.t < 0.06 then return c.entry end
+    local ok, run = pcall(Sim.run, state, shot)
+    if not ok or type(run) ~= "table" then return c and c.entry end
+    local okE, entry = pcall(buildEntry, state, run, hub.snapshots[id])
+    if okE then entry.power = shot.power end
+    cache[ck] = {key = key, t = now, entry = okE and entry or nil}
+    return cache[ck].entry
+end
+
+-- ===================== overlay drawing =====================
+local camNow = workspace.CurrentCamera
+local lines, circles, lineN, circN = {}, {}, 0, 0
+local function drawSeg(a3, b3, color, th, transp)
+    local a = camNow:WorldToViewportPoint(a3)
+    local b = camNow:WorldToViewportPoint(b3)
+    if a.Z <= 0 or b.Z <= 0 then return end
+    local dx, dy = b.X - a.X, b.Y - a.Y
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 0.5 or len > 5000 then return end
+    lineN += 1
+    local f = lines[lineN]
+    if not f then f = mk("Frame", {AnchorPoint = V2(.5, .5), BorderSizePixel = 0}, overlay); lines[lineN] = f end
+    f.Visible = true
+    f.BackgroundColor3 = color
+    f.BackgroundTransparency = transp
+    f.Size = UDim2.fromOffset(len, th)
+    f.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+    f.Rotation = math.deg(math.atan2(dy, dx))
+end
+local function drawCircle(p3, r, color, th, transp)
+    local p = camNow:WorldToViewportPoint(p3)
+    if p.Z <= 0 then return end
+    local q = camNow:WorldToViewportPoint(p3 + camNow.CFrame.RightVector * r)
+    local rad = math.max(3, math.abs(q.X - p.X))
+    circN += 1
+    local f = circles[circN]
+    if not f then
+        f = mk("Frame", {AnchorPoint = V2(.5, .5), BackgroundTransparency = 1, BorderSizePixel = 0}, overlay)
+        round(f, FULL)
+        mk("UIStroke", {Thickness = 2}, f)
+        circles[circN] = f
+    end
+    f.Visible = true
+    f.Size = UDim2.fromOffset(rad * 2, rad * 2)
+    f.Position = UDim2.fromOffset(p.X, p.Y)
+    local s = f:FindFirstChildOfClass("UIStroke")
+    s.Color = color; s.Thickness = th; s.Transparency = transp
+end
+
+local function drawEntry(entry, fit, enemy)
+    local th, tp = F.thick, 1 - F.opac / 100
+    local function W(x, y) return Vector3.new(fit.A1 * x + fit.A2 * y + fit.A3, fit.y, fit.B1 * x + fit.B2 * y + fit.B3) end
+    local rr = BALL_R * fit.scale
+    for id, path in pairs(entry.paths) do
+        local isCue = id == 0
+        if (isCue and F.cuePath) or ((not isCue) and F.objPaths) then
+            local col
+            if enemy then col = RED
+            elseif F.colorPaths then col = ballColor(id)
+            else col = isCue and C.white or Color3.fromRGB(255, 210, 60) end
+            local pts = path.pts
+            for k = 1, #pts - 1 do
+                drawSeg(W(pts[k][1], pts[k][2]), W(pts[k + 1][1], pts[k + 1][2]), col, th, tp)
+            end
+            if F.stops then
+                local last = pts[#pts]
+                local wp = W(last[1], last[2])
+                if path.pocket and not enemy then
+                    drawCircle(wp, rr * 1.8, isCue and RED or GREEN, th + 1, 0)
+                else
+                    drawCircle(wp, rr * 0.8, col, th, tp)
+                end
+            end
+        end
+    end
+    if F.ghost and entry.ghost then drawCircle(W(entry.ghost[1], entry.ghost[2]), rr, enemy and RED or C.white, th, tp) end
+end
+
+local function drawPockets(hub, id)
+    local match, bound = hub.matches[id], hub.boundTo[id]
+    if not (match and bound and bound.folder) then return end
+    local fit = getFit(id, bound.folder, match.state)
+    if not fit then return end
+    for _, p in pairs(match.state.geometry.pockets) do
+        local w = Vector3.new(fit.A1 * p.x + fit.A2 * p.y + fit.A3, fit.y, fit.B1 * p.x + fit.B2 * p.y + fit.B3)
+        drawCircle(w, (p.radius or 2) * fit.scale, C.white, 2, .55)
+    end
+end
+
+-- ===================== ESP =====================
+local espMap = {}
+local function refreshESP(hub, focus)
+    local want = {}
+    if F.esp or F.numbers then
+        local ids = {}
+        if focus then ids[focus] = true end
+        if F.espAll then for id in pairs(hub.boundTo) do ids[id] = true end end
+        for id in pairs(ids) do
+            local bound, match = hub.boundTo[id], hub.matches[id]
+            if bound and bound.folder and match then
+                for _, b in ipairs(match.state.balls) do
+                    if not b.pocketed and not b.offTable then
+                        local part = bound.folder:FindFirstChild(b.id == 0 and "CueBall" or ("Ball" .. b.id))
+                        if part and part:IsA("BasePart") then want[part] = b.id end
+                    end
+                end
+            end
+        end
+    end
+    for part, e in pairs(espMap) do
+        if not want[part] or not part.Parent then
+            if e.hl then e.hl:Destroy() end
+            if e.bb then e.bb:Destroy() end
+            espMap[part] = nil
+        end
+    end
+    local count = 0
+    for part, id in pairs(want) do
+        local e = espMap[part]
+        if not e then e = {}; espMap[part] = e end
+        if F.esp and count < 32 then
+            count += 1
+            if not e.hl then
+                e.hl = mk("Highlight", {Adornee = part, FillColor = ballColor(id), OutlineColor = ballColor(id), OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop}, espFolder)
+            end
+            e.hl.FillTransparency = F.espFill / 100
+        elseif e.hl then e.hl:Destroy(); e.hl = nil end
+        if F.numbers and id ~= 0 then
+            if not e.bb then
+                e.bb = mk("BillboardGui", {Adornee = part, Size = UDim2.fromOffset(26, 18), StudsOffsetWorldSpace = Vector3.new(0, .9, 0), AlwaysOnTop = true}, espFolder)
+                local l = mk("TextLabel", {Size = U2(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .35, Text = tostring(id), TextColor3 = ballColor(id), Font = Enum.Font.GothamBold, TextSize = 11}, e.bb)
+                round(l, UDim.new(0, 5))
+            end
+        elseif e.bb then e.bb:Destroy(); e.bb = nil end
+    end
+end
+
+-- ===================== HUD & power bar =====================
+local hud = mk("Frame", {AnchorPoint = V2(.5, 0), Position = U2(.5, 0, 0, 14), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(8, 8, 8), BackgroundTransparency = .1, BorderSizePixel = 0}, overlay)
+round(hud, FULL); stroke(hud, C.stroke, 1)
+local hudText = mk("TextLabel", {Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.text, RichText = true, Text = ""}, hud)
+mk("UIPadding", {PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16)}, hudText)
+local SEP = '  <font color="#444444">|</font>  '
+
+local pbar = mk("Frame", {AnchorPoint = V2(.5, 1), Position = U2(.5, 0, 1, -120), Size = UDim2.fromOffset(240, 34), BackgroundColor3 = Color3.fromRGB(8, 8, 8), BackgroundTransparency = .1, BorderSizePixel = 0, Visible = false}, overlay)
+round(pbar, UDim.new(0, 10)); stroke(pbar, C.stroke, 1)
+local pbarTxt = mk("TextLabel", {Size = U2(1, -20, 0, 14), Position = U2(0, 10, 0, 3), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = C.muted, Text = "POWER", TextXAlignment = Enum.TextXAlignment.Left, RichText = true}, pbar)
+local pbarBg = mk("Frame", {Size = U2(1, -20, 0, 7), Position = U2(0, 10, 0, 21), BackgroundColor3 = C.off, BorderSizePixel = 0}, pbar)
+round(pbarBg, FULL)
+local pbarFill = mk("Frame", {Size = U2(0, 0, 1, 0), BackgroundColor3 = C.white, BorderSizePixel = 0}, pbarBg)
+round(pbarFill, FULL)
+
+local fps, lastStatus = 60, 0
+local function counts(state)
+    local s, t, eight, total, lowest = 0, 0, false, 0, nil
+    for _, b in ipairs(state.balls) do
+        if b.id ~= 0 and not b.pocketed and not b.offTable then
+            total += 1
+            if not lowest or b.id < lowest then lowest = b.id end
+            if b.id >= 1 and b.id <= 7 then s += 1 elseif b.id >= 9 and b.id <= 15 then t += 1 elseif b.id == 8 then eight = true end
+        end
+    end
+    return s, t, eight, total, lowest
+end
+local function hex(c) return string.format("#%02x%02x%02x", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255)) end
+
+local solving, plan, firedTurn, lastFireT, choosingTurn = false, nil, nil, 0, nil
+local planInfo = "Idle. Sit at a table and wait for your turn."
+
+local function updateHud(hub, input, focus, entry, power)
+    hud.Visible = F.hud
+    if F.hud then
+        local parts = {}
+        if hub.mySeat then
+            if solving then parts[#parts + 1] = '<font color="#ffd23c"><b>ĐANG TÍNH</b></font>'
+            elseif (F.auto or F.autoOnce) and plan then parts[#parts + 1] = '<font color="#78ff9f"><b>ĐÃ LÊN CƠ</b></font>'
+            else parts[#parts + 1] = (input and input.enabled) and '<font color="#78ff9f"><b>LƯỢT CỦA BẠN</b></font>' or '<font color="#bdbdbd"><b>ĐANG ĐỢI</b></font>' end
+        else
+            parts[#parts + 1] = '<font color="#bdbdbd"><b>XEM TỰ DO</b></font>'
+        end
+        local m = focus and hub.matches[focus]
+        if m and m.state then
+            local s, t, _, total, lowest = counts(m.state)
+            parts[#parts + 1] = "BÀN " .. focus
+            if isNine(m.state) then
+                parts[#parts + 1] = "9 BI"
+                parts[#parts + 1] = "CÒN " .. total
+                if lowest then parts[#parts + 1] = "BI TIẾP " .. lowest end
+            else
+                parts[#parts + 1] = "BI TRƠN " .. s
+                parts[#parts + 1] = "BI SỌC " .. t
+            end
+        end
+        if input and hub.mySeat then parts[#parts + 1] = string.format("GÓC %.1f°", math.deg(input.angle) % 360) end
+        if power and hub.mySeat then parts[#parts + 1] = string.format("LỰC %d%%", math.floor(power * 100 + .5)) end
+        if F.hudPred and entry and hub.mySeat then
+            if entry.foul then
+                parts[#parts + 1] = '<font color="#ff6b6b"><b>LỖI: ' .. tostring(entry.foul) .. '</b></font>'
+            elseif entry.win then
+                parts[#parts + 1] = '<font color="#78ff9f"><b>THẮNG</b></font>'
+            elseif #entry.pots > 0 then
+                local names = {}
+                for _, id in ipairs(entry.pots) do names[#names + 1] = '<font color="' .. hex(ballColor(id)) .. '">' .. id .. '</font>' end
+                parts[#parts + 1] = '<font color="#78ff9f"><b>VÀO LỖ</b></font> ' .. table.concat(names, " ")
+            elseif entry.first then
+                parts[#parts + 1] = '<font color="#ffd23c">CHẠM BI ' .. tostring(entry.first) .. '</font>'
+            else
+                parts[#parts + 1] = '<font color="#bdbdbd">KHÔNG CHẠM BI</font>'
+            end
+        end
+        if F.hudPerf then
+            local ping = 0
+            pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+            parts[#parts + 1] = math.floor(fps + .5) .. " FPS  " .. ping .. " ms"
+        end
+        hudText.Text = table.concat(parts, SEP)
+    end
+    local showBar = F.powerBar and hub.mySeat and power and input
+    pbar.Visible = showBar and true or false
+    if showBar then
+        pbarFill.Size = U2(math.clamp(power, 0, 1), 0, 1, 0)
+        pbarFill.BackgroundColor3 = power > .8 and RED or (power > .5 and Color3.fromRGB(255, 210, 60) or GREEN)
+        pbarTxt.Text = string.format("LỰC  <font color=\"#ffffff\">%d%%</font>", math.floor(power * 100 + .5))
+    end
+end
+local function updateStatus(hub, input, focus)
+    local lines_ = {hub.mySeat and ('<font color="#78ff9f">Đang ngồi bàn ' .. hub.mySeat .. '</font>') or "Chưa ngồi bàn"}
+    local m = focus and hub.matches[focus]
+    if m and m.state then
+        local s, t, eight, total, lowest = counts(m.state)
+        if isNine(m.state) then
+            lines_[#lines_ + 1] = "Đang xem bàn " .. focus .. "  ·  9 bi  ·  còn " .. total .. " bi  ·  bi tiếp theo " .. tostring(lowest)
+        else
+            lines_[#lines_ + 1] = "Đang xem bàn " .. focus .. "  ·  bi trơn " .. s .. "  ·  bi sọc " .. t .. "  ·  bi 8 " .. (eight and "trên bàn" or "đã vào lỗ")
+        end
+    end
+    local snap = hub.mySeat and hub.snapshots[hub.mySeat]
+    if snap and snap.phase then lines_[#lines_ + 1] = "Giai đoạn: " .. tostring(snap.phase) end
+    if input then lines_[#lines_ + 1] = string.format("Góc ngắm: %.1f°", math.deg(input.angle) % 360) end
+    local ea = hub.mySeat and hub.aims[hub.mySeat]
+    if ea and ea.by ~= lp.UserId and type(ea.angle) == "number" then lines_[#lines_ + 1] = string.format('<font color="#ff6b6b">Đối thủ đang ngắm: %.1f°</font>', math.deg(ea.angle) % 360) end
+    statusLbl.Text = table.concat(lines_, "\n")
+end
+
+-- ===================== AUTO PLAY =====================
+local function findBallIn(state, id)
+    for _, b in ipairs(state.balls) do if b.id == id then return b end end
+end
+
+-- own balls (not the 8) still on the table; 99 = group unknown (open table)
+local function ownLeft(state, g)
+    if g == nil then return 99 end
+    local n = 0
+    for _, b in ipairs(state.balls) do
+        if b.id ~= 0 and b.id ~= 8 and not b.pocketed and not b.offTable and SJ.group(b.id) == g then n += 1 end
+    end
+    return n
+end
+
+-- returns score, info{ok = legal pot without a foul, win}
+local function evaluate(state, snap, shot, cand, nine)
+    local ok, res = pcall(Sim.runHeadless, state, shot)
+    if not ok or type(res) ~= "table" then return -1e9, {ok = false} end
+    local team = snap.activeTeam or 1
+
+    if nine then
+        local okr, r = pcall(NJ.resolve, state.balls, res, team, snap.breakShot or false, snap.requireRail)
+        if not okr or type(r) ~= "table" then return -1e9, {ok = false} end
+        local foul = r.foul ~= nil
+        local pots = type(r.pockets) == "table" and #r.pockets or 0
+        local win = r.winner ~= nil
+        local score
+        if foul then score = -1000
+        elseif win then score = 100000
+        else score = pots * 100 + (pots > 0 and 50 or 0) + 5 end
+        if r.keep then score += 20 end
+        return score - shot.power * 2, {ok = (not foul) and (win or pots > 0), foul = foul, win = win}
+    end
+
+    local groups = snap.groups or {}
+    local g = groups[team]
+    local canEight = ownLeft(state, g) == 0
+    local called = snap.calledPocket
+    if called == nil and (cand.potBall or cand.target) == 8 then called = cand.pocketId end
+    local okr, r = pcall(SJ.resolve, state.balls, res, groups, team, snap.breakShot or false, called, snap.requireRail)
+    local foul = okr and type(r) == "table" and r.foul ~= nil
+    local own, opp, eight = 0, 0, false
+    for _, e in ipairs(res.events) do
+        if e.type == "pocket" and e.ball ~= 0 then
+            if e.ball == 8 then eight = true
+            else
+                local gg = SJ.group(e.ball)
+                if g == nil or gg == g then own += 1 else opp += 1 end
+            end
+        end
+    end
+    local badEight = eight and not canEight -- 8 pocketed too early loses the game
+    local score
+    if badEight then
+        score = -100000
+    elseif foul then
+        score = -1000 - (eight and 5000 or 0)
+    elseif eight then
+        score = 100000
+    else
+        score = own * 100 - opp * 30 + (own > 0 and 50 or 0) + 5
+    end
+    if okr and type(r) == "table" and r.keep then score += 20 end
+    return score - shot.power * 2, {ok = (not foul) and (not badEight) and (own > 0 or eight), foul = foul or badEight, win = eight and not badEight and not foul}
+end
+
+local lastYield = 0
+local function slice()
+    if os.clock() - lastYield > 0.008 then task.wait(); lastYield = os.clock() end
+end
+
+local function solveShot(hub, id, pocketOnly)
+    local match = hub.matches[id]
+    local snap = hub.snapshots[id]
+    if not (match and snap) then return nil end
+    local state = match.state
+    local cue = findBallIn(state, 0)
+    if not cue or cue.pocketed then return nil end
+    local nine = isNine(state)
+    local g = (snap.groups or {})[snap.activeTeam or 1]
+    local canEightNow = (not nine) and ownLeft(state, g) == 0
+
+    -- the shot is fired with default spin / elevation unless a jump shot is chosen
+    local inp = genv.__KH_INPUT
+    pcall(function() inp:resetSpin() end)
+    pcall(function() inp:resetElevation() end)
+    local elev0 = DEF_ELEV
+    pcall(function() elev0 = inp:getElevation() end)
+    local spin = {x = 0, y = 0}
+    pcall(function() local s = inp:getSpin(); spin = {x = s.x or 0, y = s.y or 0} end)
+
+    local R = BALL_R
+    local deadline = os.clock() + 14
+    local breakShot = snap.breakShot
+
+    -- balls the cue ball is allowed to hit first
+    local legal = {}
+    for _, b in ipairs(state.balls) do
+        if b.id ~= 0 and not b.pocketed and not b.offTable then
+            local okL
+            if nine then okL = NJ.legalTarget(state.balls, b.id)
+            else okL = SJ.legalTarget(state.balls, g, b.id) and (b.id ~= 8 or canEightNow) end
+            if okL and (not pocketOnly or b.id == 8) then legal[#legal + 1] = b end
+        end
+    end
+    if #legal == 0 then return nil end
+
+    local pockets = {}
+    for _, p in pairs(state.geometry.pockets) do pockets[#pockets + 1] = p end
+    local function pocketOK(b, p) return b.id ~= 8 or snap.calledPocket == nil or snap.calledPocket == p.id end
+
+    -- candidates: direct aim, ghost-ball aim into each pocket, and combinations (legal ball pushes another ball in)
+    local direct, ghosts, combos = {}, {}, {}
+    for _, b in ipairs(legal) do
+        if not pocketOnly then
+            direct[#direct + 1] = {target = b.id, angle = math.atan2(b.y - cue.y, b.x - cue.x), rank = 0.05}
+        end
+        for _, p in ipairs(pockets) do
+            if pocketOK(b, p) then
+                local px, py = p.x - b.x, p.y - b.y
+                local pl = math.sqrt(px * px + py * py)
+                if pl > 1e-6 then
+                    local ux, uy = px / pl, py / pl
+                    local gx, gy = b.x - ux * 2 * R, b.y - uy * 2 * R
+                    local vx, vy = gx - cue.x, gy - cue.y
+                    local vl = math.sqrt(vx * vx + vy * vy)
+                    if vl > 1e-6 then
+                        local dot = (vx * ux + vy * uy) / vl
+                        if dot > 0.2 then
+                            ghosts[#ghosts + 1] = {target = b.id, potBall = b.id, angle = math.atan2(vy, vx), pocketId = p.id, rank = dot - (vl + pl) / 300}
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if not pocketOnly then
+        for _, L in ipairs(legal) do
+            for _, T in ipairs(state.balls) do
+                if T.id ~= 0 and T.id ~= L.id and not T.pocketed and not T.offTable then
+                    local allowT
+                    if nine then allowT = true
+                    else allowT = (T.id == 8 and canEightNow) or (T.id ~= 8 and (g == nil or SJ.group(T.id) == g)) end
+                    if allowT then
+                        for _, p in ipairs(pockets) do
+                            if pocketOK(T, p) then
+                                local px, py = p.x - T.x, p.y - T.y
+                                local pl = math.sqrt(px * px + py * py)
+                                if pl > 1e-6 then
+                                    local ux, uy = px / pl, py / pl
+                                    local gtx, gty = T.x - ux * 2 * R, T.y - uy * 2 * R
+                                    local wx, wy = gtx - L.x, gty - L.y
+                                    local wl = math.sqrt(wx * wx + wy * wy)
+                                    if wl > 1e-6 then
+                                        wx, wy = wx / wl, wy / wl
+                                        local glx, gly = L.x - wx * 2 * R, L.y - wy * 2 * R
+                                        local vx, vy = glx - cue.x, gly - cue.y
+                                        local vl = math.sqrt(vx * vx + vy * vy)
+                                        if vl > 1e-6 then
+                                            local dotCut = (vx * wx + vy * wy) / vl
+                                            local dotT = wx * ux + wy * uy
+                                            if dotCut > 0.35 and dotT > 0.2 then
+                                                combos[#combos + 1] = {target = L.id, potBall = T.id, angle = math.atan2(vy, vx), pocketId = p.id,
+                                                    rank = dotCut * 0.5 + dotT * 0.5 - (vl + wl + pl) / 400}
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local function byRank(a, b) return a.rank > b.rank end
+    table.sort(direct, byRank); table.sort(ghosts, byRank); table.sort(combos, byRank)
+    local pool = {}
+    for k = 1, math.min(5, #direct) do pool[#pool + 1] = direct[k] end
+    for k = 1, math.min(20, #ghosts) do pool[#pool + 1] = ghosts[k] end
+    for k = 1, math.min(14, #combos) do pool[#pool + 1] = combos[k] end
+
+    local results, best, okFound = {}, nil, false
+    local function try(angle, power, c, elev)
+        elev = elev or elev0
+        local sc, info = evaluate(state, snap, {angle = angle, power = power, spin = spin, elevation = elev}, c, nine)
+        local r = {angle = angle, power = power, score = sc, ok = info.ok, c = c, elev = elev}
+        results[#results + 1] = r
+        if info.ok then okFound = true end
+        if not best or sc > best.score or (sc == best.score and power < best.power) then best = r end
+        slice()
+        return r
+    end
+
+    if pocketOnly then
+        for _, c in ipairs(pool) do try(c.angle, 0.55, c) end
+        if not best then return nil end
+        return {angle = best.angle, power = best.power, score = best.score, target = best.c.target, pocketId = best.c.pocketId}
+    end
+
+    -- A: every candidate at two powers
+    local powersA = breakShot and {1.0} or {0.45, 0.7}
+    for _, c in ipairs(pool) do
+        for _, pw in ipairs(powersA) do try(c.angle, pw, c) end
+    end
+
+    -- B: nothing pots yet: sweep the whole width of every legal ball (finds cuts, banks and ways through clusters)
+    if not okFound then
+        local order = {}
+        for _, b in ipairs(legal) do order[#order + 1] = b end
+        table.sort(order, function(a, b)
+            return (a.x - cue.x) ^ 2 + (a.y - cue.y) ^ 2 < (b.x - cue.x) ^ 2 + (b.y - cue.y) ^ 2
+        end)
+        local nS = nine and 20 or 10
+        local powersB = breakShot and {1.0, 0.85} or {0.45, 0.8}
+        for k = 1, math.min(5, #order) do
+            local b = order[k]
+            local dx, dy = b.x - cue.x, b.y - cue.y
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist > 2 * R then
+                local base = math.atan2(dy, dx)
+                local maxd = math.asin(math.min(1, (2 * R * 0.98) / dist))
+                local sweepC = {target = b.id, potBall = nil}
+                for i = -nS, nS do
+                    if os.clock() > deadline then break end
+                    for _, pw in ipairs(powersB) do try(base + maxd * i / nS, pw, sweepC) end
+                end
+            end
+        end
+    end
+
+    -- C: still nothing: jump shots over the blocking balls
+    if not okFound and os.clock() < deadline then
+        local jumpPow = {0.5, 0.85}
+        for _, el in ipairs({math.min(JUMP_CAP, 12), JUMP_CAP, 24}) do
+            for k = 1, math.min(12, #pool) do
+                if os.clock() > deadline then break end
+                for _, pw in ipairs(jumpPow) do try(pool[k].angle, pw, pool[k], el) end
+            end
+        end
+    end
+
+    -- D: fine angle refinement around the best results
+    if #results > 0 then
+        table.sort(results, function(a, b) return a.score > b.score end)
+        local seeds = {}
+        for k = 1, math.min(4, #results) do seeds[#seeds + 1] = results[k] end
+        for _, s in ipairs(seeds) do
+            for _, d in ipairs({-0.6, -0.3, -0.15, 0.15, 0.3, 0.6}) do
+                try(s.angle + math.rad(d), s.power, s.c, s.elev)
+            end
+        end
+    end
+
+    -- E: more powers for the best candidates
+    if not breakShot and #results > 0 then
+        table.sort(results, function(a, b) return a.score > b.score end)
+        local used, tops = {}, {}
+        for _, r in ipairs(results) do
+            local key = tostring(r.c) .. "|" .. tostring(r.elev)
+            if not used[key] then used[key] = true; tops[#tops + 1] = r end
+            if #tops >= 4 then break end
+        end
+        for _, r in ipairs(tops) do
+            for _, pw in ipairs({0.25, 0.35, 0.55, 0.85, 1.0}) do try(r.angle, pw, r.c, r.elev) end
+        end
+    end
+
+    -- F: robustness - prefer shots that still work when the aim is a hair off
+    table.sort(results, function(a, b) return a.score > b.score end)
+    local finalists = {}
+    for _, r in ipairs(results) do
+        if r.ok then
+            finalists[#finalists + 1] = r
+            if #finalists >= 5 then break end
+        end
+    end
+    if #finalists > 0 then
+        local bestV, bestF
+        for _, r in ipairs(finalists) do
+            local n = 0
+            for _, d in ipairs({-0.4, -0.2, 0.2, 0.4}) do
+                local _, info = evaluate(state, snap, {angle = r.angle + math.rad(d), power = r.power, spin = spin, elevation = r.elev}, r.c, nine)
+                if info.ok then n += 1 end
+                slice()
+            end
+            r.robust = n
+            local v = r.score + n * 12
+            if not bestV or v > bestV then bestV, bestF = v, r end
+        end
+        best = bestF
+    else
+        -- G: nothing pots at all: sweep every direction for a safe, legal hit
+        local safe = {target = "safe"}
+        for deg = 0, 356, 4 do
+            try(math.rad(deg), 0.6, safe)
+        end
+    end
+
+    if not best then return nil end
+    return {angle = best.angle, power = best.power, elevation = best.elev, score = best.score, target = best.c.target, pocketId = best.c.pocketId,
+        robust = best.robust, potting = best.ok, bad = best.score <= -1000, nine = nine, jump = best.elev > elev0 + 0.5}
+end
+
+local function setElev(input, e)
+    pcall(function() input:setElevation(e) end)
+    local cur = e
+    pcall(function() cur = input:getElevation() end)
+    if math.abs(cur - e) > 0.01 then pcall(function() input.elevation = e end) end
+end
+
+local function fireShot(input, p)
+    pcall(function() input:resetSpin() end)
+    pcall(function() input:resetElevation() end)
+    if p.elevation and math.abs(p.elevation - DEF_ELEV) > 0.01 then setElev(input, p.elevation) end
+    pcall(function() input:setAngle(p.angle) end)
+    if math.abs((input.angle or 0) - p.angle) > 1e-6 then input.angle = p.angle end
+    task.wait(0.15)
+    if math.abs((input.angle or 0) - p.angle) > 1e-6 then input.angle = p.angle end
+    if p.elevation and math.abs(p.elevation - DEF_ELEV) > 0.01 then setElev(input, p.elevation) end
+    for _, l in ipairs(input.shootListeners) do pcall(l, p.power) end
+end
+
+local function runAuto(hub, input)
+    if not (F.auto or F.autoOnce) then plan = nil; return end
+    local seat = hub.mySeat
+    if not seat then return end
+    local snap = hub.snapshots[seat]
+    if not snap or solving then return end
+    local turn = snap.turnId
+    if snap.phase == "PocketChoice" and snap.shooter == lp.UserId and choosingTurn ~= turn then
+        choosingTurn = turn
+        solving = true
+        task.spawn(function()
+            local ok, best = pcall(solveShot, hub, seat, true)
+            local pid = ok and best and best.pocketId
+            if pid then
+                pcall(hub.action, hub, "Pocket", {pocket = pid})
+                planInfo = "Đã chọn lỗ <b>" .. pid .. "</b> cho bi số 8"
+            end
+            solving = false
+        end)
+        return
+    end
+    if not (input and input.enabled) then return end
+    if snap.phase == "PocketChoice" then return end
+    if firedTurn ~= turn then
+        if not plan or plan.turn ~= turn then
+            solving = true
+            plan = nil
+            planInfo = "Đang tìm đường đánh tối ưu..."
+            task.spawn(function()
+                local ok, best = pcall(solveShot, hub, seat, false)
+                solving = false
+                if ok and best then
+                    best.turn, best.t0, best.seat = turn, os.clock(), seat
+                    plan = best
+                    planInfo = string.format("%sBi <b>%s</b>%s  ·  lực <b>%d%%</b>  ·  góc %.1f°%s\n%s",
+                        best.nine and "9 bi  ·  " or "",
+                        tostring(best.target), best.pocketId and (" → lỗ <b>" .. best.pocketId .. "</b>") or (best.potting and " (đánh trực tiếp)" or " (đánh an toàn, chưa có lỗ)"),
+                        math.floor(best.power * 100 + .5), math.deg(best.angle) % 360,
+                        best.jump and "  ·  <b>nhảy bi</b>" or "",
+                        best.potting and ("Độ ổn định " .. tostring(best.robust or 0) .. "/4") or (best.bad and "Mọi cú đánh đều phạm lỗi, chọn phương án ít xấu nhất" or "Đánh an toàn để tránh phạm lỗi"))
+                else
+                    if not ok then warn("[" .. MENU_NAME .. "] solver error: " .. tostring(best)) end
+                    planInfo = "Không tìm thấy cú đánh (đang cầm bi đặt lại? Hãy tự đặt bi cái)."
+                    firedTurn = turn
+                end
+            end)
+        elseif os.clock() - plan.t0 >= F.autoDelay then
+            firedTurn, lastFireT = turn, os.clock()
+            local p = plan
+            F.autoOnce = false
+            task.spawn(function() fireShot(input, p) end)
+        end
+    elseif os.clock() - lastFireT > 5 then
+        firedTurn, plan = nil, nil
+    end
+end
+bind(RunService.Heartbeat, function()
+    local hub = hubRef
+    if not hub then return end
+    local ok, err = pcall(runAuto, hub, findInput())
+    if not ok then solving = false; warn("[" .. MENU_NAME .. "] auto error: " .. tostring(err)) end
+end)
+
+-- ===================== focus + main loop =====================
+local function focusTable(hub)
+    if hub.mySeat then return hub.mySeat end
+    local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bd
+    for id, bound in pairs(hub.boundTo) do
+        local part = bound.folder and (bound.folder:FindFirstChild("CueBall") or bound.folder:FindFirstChildWhichIsA("BasePart"))
+        if part then
+            local d = (part.Position - root.Position).Magnitude
+            if not bd or d < bd then best, bd = id, d end
+        end
+    end
+    return best
+end
+
+local lastFocusT, lastESPT, focusId, warned = 0, 0, nil, false
+local function update(dt)
+    camNow = workspace.CurrentCamera
+    fps = fps + ((1 / math.max(dt, 1e-3)) - fps) * .05
+    lineN, circN = 0, 0
+    local hub = findHub()
+    if not hub then return end
+    hubRef = hub
+    local input = findInput()
+    local now = os.clock()
+    if now - lastFocusT > .25 then lastFocusT = now; focusId = focusTable(hub) end
+    if now - lastESPT > .4 then lastESPT = now; refreshESP(hub, focusId) end
+
+    local seat = hub.mySeat
+    local ownEntry, power
+    if seat and input then
+        local elev = DEF_ELEV
+        pcall(function() elev = input:getElevation() end)
+        local spin = {x = 0, y = 0}
+        pcall(function() local s = input:getSpin(); spin = {x = s.x or 0, y = s.y or 0} end)
+        local shot
+        if plan and plan.seat == seat and (F.auto or F.autoOnce) then
+            shot = {angle = plan.angle, power = plan.power, spin = {x = 0, y = 0}, elevation = plan.elevation or elev}
+        else
+            local pw = F.followPower and input.power or nil
+            if pw == nil or pw < 0.04 then pw = F.prevPower / 100 end
+            shot = {angle = input.angle, power = pw, spin = spin, elevation = elev}
+        end
+        power = shot.power
+        if F.guide and ((not F.onlyTurn) or input.enabled or plan) then
+            local bound = hub.boundTo[seat]
+            if bound and bound.folder then
+                local entry = predict(hub, seat, shot, "me")
+                ownEntry = entry
+                local match = hub.matches[seat]
+                local fit = match and getFit(seat, bound.folder, match.state)
+                if entry and fit then drawEntry(entry, fit, false) end
+            end
+        end
+    end
+    local function enemyDraw(id, a)
+        local bound, match = hub.boundTo[id], hub.matches[id]
+        if not (bound and bound.folder and match) then return end
+        local pw = (type(a.pull) == "number" and a.pull > 0.02) and math.clamp(a.pull, 0.05, 1) or 0.6
+        local shot = {angle = a.angle, power = pw, spin = {x = 0, y = 0}, elevation = (type(a.elevation) == "number") and a.elevation or DEF_ELEV}
+        local entry = predict(hub, id, shot, "en")
+        local fit = getFit(id, bound.folder, match.state)
+        if entry and fit then drawEntry(entry, fit, true) end
+    end
+    if F.enemy and seat then
+        local a = hub.aims[seat]
+        if a and a.by ~= lp.UserId and type(a.angle) == "number" then enemyDraw(seat, a) end
+    end
+    if F.others then
+        for id, a in pairs(hub.aims) do
+            if id ~= seat and a.by ~= lp.UserId and type(a.angle) == "number" then enemyDraw(id, a) end
+        end
+    end
+    if F.pockets and focusId then drawPockets(hub, focusId) end
+
+    for i = lineN + 1, #lines do lines[i].Visible = false end
+    for i = circN + 1, #circles do circles[i].Visible = false end
+    if F.day then Lighting.ClockTime = 14 end
+    updateHud(hub, input, focusId, ownEntry, power)
+    if now - lastStatus > .25 then
+        lastStatus = now
+        if pages.info.Visible then updateStatus(hub, input, focusId) end
+        if pages.auto.Visible then autoStatus.Text = planInfo end
+    end
+end
+bind(RunService.RenderStepped, function(dt)
+    local ok, err = pcall(update, dt)
+    if not ok and not warned then warned = true; warn("[" .. MENU_NAME .. "] update error: " .. tostring(err)) end
+end)
+
+bind(lp.Idled, function()
+    if F.afk then
+        pcall(function()
+            local vu = game:GetService("VirtualUser")
+            vu:CaptureController()
+            vu:ClickButton2(Vector2.new())
+        end)
+    end
+end)
+
+-- ===================== unload & api =====================
+local function cleanup(skipSave)
+    if skipSave ~= true then pcall(saveNow) end
+    for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+    for _, e in pairs(espMap) do pcall(function() if e.hl then e.hl:Destroy() end; if e.bb then e.bb:Destroy() end end) end
+    for _, g in ipairs({gui, overlay, espFolder}) do pcall(function() g:Destroy() end) end
+    F.auto, F.autoOnce = false, false
+    genv.__KH_CB4_UNLOAD = nil
+    genv.KH_CB4 = nil
+end
+genv.__KH_CB4_UNLOAD = cleanup
+genv.KH_CB4 = {Select = Select, F = F, Visible = setMenuVisible, Solve = function(id) return solveShot(hubRef, id, false) end, IsNine = isNine}
+
+Select("traj")
+Main.Position = U2(.5, 0, .56, 0)
+Main.BackgroundTransparency = 1
+TweenService:Create(Main, TweenInfo.new(.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = U2(.5, 0, .5, 0), BackgroundTransparency = 0}):Play()
+notify(MENU_NAME, loadedSaved and "Đã tải cùng cài đặt đã lưu của bạn" or "Đã tải xong. Cài đặt sẽ tự động lưu")
