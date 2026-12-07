@@ -1,12 +1,12 @@
 -- Deobfuscated statically from AZT Obfuscator VM payload (28917491974921.txt)
 -- 446 functions recovered (main chunk + 445 closures)
 
-local Character_1, HumanoidRootPart, Character_2, Humanoid, Character_3, HumanoidRootPart_1, syn, u, u_1, u_2, u_3, u_4
+local Character_1, HumanoidRootPart, Character_2, Humanoid, Character_3, HumanoidRootPart_1, syn_1, u, u_1, u_2, u_3, u_4
 local u_5, u_6, v8, v9, u_7, u_8, u_9, u_10, u_11, u_12, u_13, u_14
 local u_15, u_16, u_17, u_18, u_19, u_20, v24, u_21, u_22, u_23, u_24, u_25
 local v30, u_26, u_27, v33, debug_1, u_28, u_29, u_30, u_31, v37, v38, v39
-local v40, u_32, v42, u_33, v39_1, u_34, u_35, u_36, u_37, u_38, u_39, syn_1
-local request, request_1, TAFSERVICE, u_40, Tester, u_41, u_42, u_43, u_44, u_45, u_46, u_47
+local v40, u_32, v42, u_33, v39_1, u_34, u_35, u_36, u_37, u_38, u_39, syn_2
+local request_1, request_2, TAFSERVICE, u_40, Tester, u_41, u_42, u_43, u_44, u_45, u_46, u_47
 local v65, Rez, u_48, u_49, u_50, u_51, u_52, rez, v74, v75, v75_1, v76
 local v77, v80, v81, v78, v79, v81_1, v82, v83, v84, v85, v86, u_53
 local TouchEnabled, u_54, v77_1, u_55, u_56, v79_1, u_57, v84_1, v85_1, FarmMethod, v84_2, v85_2
@@ -72,20 +72,20 @@ if not Character_3 then
 end
 local t57_18 = Character_3:WaitForChild("HumanoidRootPart")
 HumanoidRootPart_1 = t57_18
-syn = syn
-if syn then
-    syn = syn.request
+syn_1 = syn
+if syn_1 then
+    syn_1 = syn.request
 end
-if not syn then
-    syn = http_request
+if not syn_1 then
+    syn_1 = http_request
 end
-if not syn then
-    syn = request
+if not syn_1 then
+    syn_1 = request
 end
-if not syn then
-    syn = fluxus
-    if syn then
-        syn = fluxus.request
+if not syn_1 then
+    syn_1 = fluxus
+    if syn_1 then
+        syn_1 = fluxus.request
     end
 end
 local t54 = game:GetService("UserInputService")
@@ -115,7 +115,7 @@ u_18 = Character
 u_19 = HumanoidRootPart
 u_20 = Humanoid
 v24 = HumanoidRootPart_1
-u_21 = syn
+u_21 = syn_1
 u_22 = t54
 u_23 = t55
 u_24 = t56
@@ -280,24 +280,24 @@ u_36 = game:GetService("MarketplaceService")
 u_37 = u_34.LocalPlayer
 u_38 = game.PlaceId
 u_39 = game.JobId
-syn_1 = syn
-if syn_1 then
-    syn_1 = syn.request
+syn_2 = syn
+if syn_2 then
+    syn_2 = syn.request
 end
-if not syn_1 then
-    syn_1 = http_request
+if not syn_2 then
+    syn_2 = http_request
 end
-if not syn_1 then
-    syn_1 = u_21
+if not syn_2 then
+    syn_2 = u_21
 end
-if not syn_1 then
-    syn_1 = fluxus
-    if syn_1 then
-        syn_1 = fluxus.request
+if not syn_2 then
+    syn_2 = fluxus
+    if syn_2 then
+        syn_2 = fluxus.request
     end
 end
-request = syn_1
-request_1 = "https://aztvn.top/rezhub/api/v1/webhook.php"
+request_1 = syn_2
+request_2 = "https://aztvn.top/rezhub/api/v1/webhook.php"
 TAFSERVICE = "TAFSERVICE"
 u_40 = "temp_azt_obfuscator.txt"
 Tester = { VortexO = true, FakeUser999 = true, VirtualEnvBot = true, Tester = true }
@@ -326,22 +326,22 @@ u_43 = function()
     local Unknown
     Unknown = "Unknown"
     pcall(function()
-        local identifyexecutor = identifyexecutor
-        if identifyexecutor then
+        local identifyexecutor_1 = identifyexecutor
+        if identifyexecutor_1 then
             local t2 = identifyexecutor()
-            identifyexecutor = t2
+            identifyexecutor_1 = t2
         end
-        if not identifyexecutor then
-            identifyexecutor = getexecutorname
-            if identifyexecutor then
+        if not identifyexecutor_1 then
+            identifyexecutor_1 = getexecutorname
+            if identifyexecutor_1 then
                 local t2_1 = getexecutorname()
-                identifyexecutor = t2_1
+                identifyexecutor_1 = t2_1
             end
         end
-        if not identifyexecutor then
-            identifyexecutor = "Unknown"
+        if not identifyexecutor_1 then
+            identifyexecutor_1 = "Unknown"
         end
-        Unknown = identifyexecutor
+        Unknown = identifyexecutor_1
     end)
     if Unknown == "Unknown" then
         if syn then
@@ -374,11 +374,11 @@ u_44 = function()
     return Name
 end
 u_45 = function(arg1, arg2)
-    if not request then
+    if not request_1 then
         return
     end
     pcall(function()
-        request({
+        request_1({
             Url = arg1,
             Method = "POST",
             Headers = {
@@ -567,7 +567,7 @@ u_46 = function(arg1)
         "🕐 Time: " .. os.date("%d/%m/%Y %H:%M:%S")
     }, "\n")
     task.spawn(function()
-        u_45(request_1, { method = "bug", message = u_61 })
+        u_45(request_2, { method = "bug", message = u_61 })
     end)
 end
 u_47 = {
@@ -759,39 +759,41 @@ u_47 = {
         end
     }
 }
-;(function()
-    local v6, v7, v4, v5, v7_1, v8_1
-    local v1, v2, v3 = ipairs(u_47)
-    while true do
-        v6, v7 = v1(v2, v3)
-        if not (v6 ~= nil) then
-            break
+do
+    (function()
+        local v6, v7, v4, v5, v7_1, v8_1
+        local v1, v2, v3 = ipairs(u_47)
+        while true do
+            v6, v7 = v1(v2, v3)
+            if not (v6 ~= nil) then
+                break
+            end
+            v3 = v6
+            v4 = v6
+            v5 = v7
+            local ret8
+            local ret9
+            ret8, ret9 = pcall(v5.fn)
+            v7_1 = ret9
+            v8_1 = nil
+            if not ret8 then
+                local t10 = v5.name
+                v8_1 = t10 .. "_threw:" .. tostring(v7_1)
+            elseif v7_1 ~= nil then
+                local t10_1 = tostring(v7_1)
+                v8_1 = t10_1
+            end
+            if not v8_1 then
+                continue
+            end
+            warn("[AntiVirt] DETECTED —", v8_1)
+            u_46(v8_1)
+            task.wait(0.5)
+            u_41()
         end
-        v3 = v6
-        v4 = v6
-        v5 = v7
-        local ret8
-        local ret9
-        ret8, ret9 = pcall(v5.fn)
-        v7_1 = ret9
-        v8_1 = nil
-        if not ret8 then
-            local t10 = v5.name
-            v8_1 = t10 .. "_threw:" .. tostring(v7_1)
-        elseif v7_1 ~= nil then
-            local t10_1 = tostring(v7_1)
-            v8_1 = t10_1
-        end
-        if not v8_1 then
-            continue
-        end
-        warn("[AntiVirt] DETECTED —", v8_1)
-        u_46(v8_1)
-        task.wait(0.5)
-        u_41()
-    end
-    print("[AntiVirt] All checks passed ✓")
-end)()
+        print("[AntiVirt] All checks passed ✓")
+    end)()
+end
 v65 = game.PlaceId ~= 18192562963
 if v65 then
     v65 = game.PlaceId ~= 17541114784
@@ -900,30 +902,32 @@ u_52 = function()
         warn("SaveConfig:", v2)
     end
 end
-;(function()
-    local v2, v3
-    u_49()
-    if not isfile(u_48) then
-        u_52()
-        return
-    end
-    local ret3
-    local ret4
-    ret3, ret4 = pcall(function()
-        local t1 = u_35.JSONDecode
-        return t1(u_35, readfile(u_48))
-    end)
-    v2 = ret4
-    v3 = ret3
-    if v3 then
-        v3 = type(v2) == "table"
-    end
-    if v3 then
-        u_51(Config, v2)
-    else
-        warn("LoadConfig:", v2)
-    end
-end)()
+do
+    (function()
+        local v2, v3
+        u_49()
+        if not isfile(u_48) then
+            u_52()
+            return
+        end
+        local ret3
+        local ret4
+        ret3, ret4 = pcall(function()
+            local t1 = u_35.JSONDecode
+            return t1(u_35, readfile(u_48))
+        end)
+        v2 = ret4
+        v3 = ret3
+        if v3 then
+            v3 = type(v2) == "table"
+        end
+        if v3 then
+            u_51(Config, v2)
+        else
+            warn("LoadConfig:", v2)
+        end
+    end)()
+end
 getgenv().rez = true
 rez = nil
 v74 = false
@@ -1260,9 +1264,9 @@ nuc = function()
     end)
 end
 status = function()
-    local u_66, u_67, v8_1, v9_1, v10, u_68, u_69, u_70, u_71, syn_2, request_2, request_3
-    local u_72, Unknown, u_73, u_74, u_75, u_76, v19, v20, v21, u_77, http_request_1, u_78
-    local http_request_2
+    local u_66, u_67, v8_1, v9_1, v10, u_68, u_69, u_70, u_71, syn_3, request_3, request_4
+    local u_72, Unknown, u_73, u_74, u_75, u_76, v19, v20, v21, u_77, http_request_2, u_78
+    local http_request_3
     local t4 = game:GetService("HttpService")
     local t5 = game:GetService("Players")
     local t6 = game:GetService("MarketplaceService")
@@ -1271,11 +1275,11 @@ status = function()
     local u_63 = t6
     local u_64 = "https://aztvn.top/rezhub/api/v1/status.php"
     local u_65 = 10
-    local http_request = request
-    if not http_request then
-        http_request = http_request
+    local http_request_1 = request_1
+    if not http_request_1 then
+        http_request_1 = http_request
     end
-    u_66 = http_request
+    u_66 = http_request_1
     if not u_66 then
         error("Executor does not support HTTP request")
     end
@@ -1338,36 +1342,36 @@ status = function()
     u_69 = t11
     u_70 = t12
     u_71 = t13
-    syn_2 = syn
-    if syn_2 then
-        syn_2 = syn.request
+    syn_3 = syn
+    if syn_3 then
+        syn_3 = syn.request
     end
-    if not syn_2 then
-        syn_2 = http_request
+    if not syn_3 then
+        syn_3 = http_request
     end
-    if not syn_2 then
-        syn_2 = request
+    if not syn_3 then
+        syn_3 = request_1
     end
-    if not syn_2 then
-        syn_2 = fluxus
-        if syn_2 then
-            syn_2 = fluxus.request
+    if not syn_3 then
+        syn_3 = fluxus
+        if syn_3 then
+            syn_3 = fluxus.request
         end
     end
-    request_2 = syn_2
-    request_3 = "https://aztvn.top/rezhub/api/v1/webhook.php"
+    request_3 = syn_3
+    request_4 = "https://aztvn.top/rezhub/api/v1/webhook.php"
     u_72 = u_70.LocalPlayer
     Unknown = "Unknown"
     pcall(function()
-        local identifyexecutor = identifyexecutor
-        if identifyexecutor then
+        local identifyexecutor_1 = identifyexecutor
+        if identifyexecutor_1 then
             local t2 = identifyexecutor()
-            identifyexecutor = t2
+            identifyexecutor_1 = t2
         end
-        if not identifyexecutor then
-            identifyexecutor = "Unknown"
+        if not identifyexecutor_1 then
+            identifyexecutor_1 = "Unknown"
         end
-        Unknown = identifyexecutor
+        Unknown = identifyexecutor_1
     end)
     if Unknown == "Unknown" then
         if syn then
@@ -1380,7 +1384,7 @@ status = function()
             Unknown = getexecutorname()
         end
     end
-    if request_2 then
+    if request_3 then
         task.spawn(function()
             pcall(function()
                 local Unknown_1 = "Unknown"
@@ -1390,8 +1394,8 @@ status = function()
                 local t6_1 = u_69.JSONEncode
                 local t14 = u_72.Name
                 local t22 = game.JobId
-                request_2({
-                    Url = request_3,
+                request_3({
+                    Url = request_4,
                     Method = "POST",
                     Headers = {
                         ["Content-Type"] = "application/json",
@@ -1421,11 +1425,11 @@ status = function()
         u_76 = u_76 .. t26("0123456789abcdef", math.random(1, 16), 1)
         v19 = v19 + v21
     end
-    http_request_1 = request
-    if not http_request_1 then
-        http_request_1 = http_request
+    http_request_2 = request_1
+    if not http_request_2 then
+        http_request_2 = http_request
     end
-    u_78 = http_request_1
+    u_78 = http_request_2
     task.spawn(function()
         local u_79
         while true do
@@ -1469,35 +1473,35 @@ status = function()
             task.wait(10)
         end
     end)
-    http_request_2 = request
-    if not http_request_2 then
-        http_request_2 = http_request
+    http_request_3 = request_1
+    if not http_request_3 then
+        http_request_3 = http_request
     end
-    if not http_request_2 then
-        http_request_2 = syn
-        if http_request_2 then
-            http_request_2 = syn.request
+    if not http_request_3 then
+        http_request_3 = syn
+        if http_request_3 then
+            http_request_3 = syn.request
         end
     end
-    if http_request_2 then
+    if http_request_3 then
         task.spawn(function()
             pcall(function()
-                local http_request_3
+                local http_request_4
                 local Unknown_1 = "Unknown"
                 pcall(function()
                     Unknown_1 = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
                 end)
                 local Unknown_2 = "Unknown"
                 pcall(function()
-                    local identifyexecutor = identifyexecutor
-                    if identifyexecutor then
+                    local identifyexecutor_1 = identifyexecutor
+                    if identifyexecutor_1 then
                         local t2 = identifyexecutor()
-                        identifyexecutor = t2
+                        identifyexecutor_1 = t2
                     end
-                    if not identifyexecutor then
-                        identifyexecutor = "Unknown"
+                    if not identifyexecutor_1 then
+                        identifyexecutor_1 = "Unknown"
                     end
-                    Unknown_2 = identifyexecutor
+                    Unknown_2 = identifyexecutor_1
                 end)
                 if Unknown_2 == "Unknown" then
                     if syn then
@@ -1510,18 +1514,18 @@ status = function()
                         Unknown_2 = getexecutorname()
                     end
                 end
-                http_request_3 = request
-                if not http_request_3 then
-                    http_request_3 = http_request
+                http_request_4 = request_1
+                if not http_request_4 then
+                    http_request_4 = http_request
                 end
-                if not http_request_3 then
-                    http_request_3 = syn.request
+                if not http_request_4 then
+                    http_request_4 = syn.request
                 end
                 local t10 = game:GetService("HttpService")
                 local t7 = t10.JSONEncode
                 local t15_1 = u_74.LocalPlayer.Name
                 local t23 = game.JobId
-                http_request_3({
+                http_request_4({
                     Url = "https://aztvn.top/rezhub/api/v1/webhook.php",
                     Method = "POST",
                     Headers = {
@@ -1919,7 +1923,7 @@ v79_1("Info", function()
         v2 = ""
     end
     u_61 = function(arg1)
-        local Creator, v3, v4, crypt, v2_2, v4_1, v5, v3_1, v4_2, v5_1, v6, v7_1
+        local Creator, v3, v4, crypt_1, v2_2, v4_1, v5, v3_1, v4_2, v5_1, v6, v7_1
         local v5_2, v6_1, v7_2, v8_1, v9_1, v10, v11, v12
         local v2_1 = type(arg1) ~= "string"
         if not v2_1 then
@@ -1951,17 +1955,17 @@ v79_1("Info", function()
                 return v3
             end
         end
-        crypt = crypt
-        if crypt then
-            crypt = crypt.base64decode
+        crypt_1 = crypt
+        if crypt_1 then
+            crypt_1 = crypt.base64decode
         end
-        if not crypt then
-            crypt = base64_decode
+        if not crypt_1 then
+            crypt_1 = base64_decode
         end
-        if not crypt then
-            crypt = base64decode
+        if not crypt_1 then
+            crypt_1 = base64decode
         end
-        v2_2 = crypt
+        v2_2 = crypt_1
         if type(v2_2) == "function" then
             local ret5_1
             local ret6
@@ -2097,27 +2101,27 @@ v79_1("Info", function()
         AccentColor = Color3.fromRGB(88, 101, 242),
         Verified = t5,
         Callback = function()
-            local u_66, setclipboard, v4
+            local u_66, setclipboard_1, v4
             local rezhub
             rezhub = "rezhub"
             local v2_1 = "https://discord.gg/" .. rezhub
-            local syn_2 = syn
-            if syn_2 then
-                syn_2 = syn.request
+            local syn_3 = syn
+            if syn_3 then
+                syn_3 = syn.request
             end
-            if not syn_2 then
-                syn_2 = http
-                if syn_2 then
-                    syn_2 = http.request
+            if not syn_3 then
+                syn_3 = http
+                if syn_3 then
+                    syn_3 = http.request
                 end
             end
-            if not syn_2 then
-                syn_2 = http_request
+            if not syn_3 then
+                syn_3 = http_request
             end
-            if not syn_2 then
-                syn_2 = request
+            if not syn_3 then
+                syn_3 = request_1
             end
-            u_66 = syn_2
+            u_66 = syn_3
             if type(u_66) == "function" then
                 pcall(function()
                     local t5_1 = u_35.JSONEncode
@@ -2132,11 +2136,11 @@ v79_1("Info", function()
                     })
                 end)
             end
-            setclipboard = setclipboard
-            if not setclipboard then
-                setclipboard = toclipboard
+            setclipboard_1 = setclipboard
+            if not setclipboard_1 then
+                setclipboard_1 = toclipboard
             end
-            v4 = setclipboard
+            v4 = setclipboard_1
             if type(v4) == "function" then
                 pcall(v4, v2_1)
             end
@@ -2244,15 +2248,15 @@ u_57 = function()
         local Unknown
         Unknown = "Unknown"
         pcall(function()
-            local identifyexecutor = identifyexecutor
-            if identifyexecutor then
+            local identifyexecutor_1 = identifyexecutor
+            if identifyexecutor_1 then
                 local t2 = identifyexecutor()
-                identifyexecutor = t2
+                identifyexecutor_1 = t2
             end
-            if not identifyexecutor then
-                identifyexecutor = "Unknown"
+            if not identifyexecutor_1 then
+                identifyexecutor_1 = "Unknown"
             end
-            Unknown = identifyexecutor
+            Unknown = identifyexecutor_1
         end)
         if Unknown == "Unknown" then
             if syn then
@@ -2268,7 +2272,7 @@ u_57 = function()
         return Unknown
     end
     u_81 = function(arg1, arg2)
-        local Place_, u_89, syn_2, v5
+        local Place_, u_89, syn_3, v5
         local v3 = type(AdminWebhook) ~= "string"
         if not v3 then
             v3 = AdminWebhook == ""
@@ -2291,17 +2295,17 @@ u_57 = function()
             method = "log",
             message = t12("⚠️ Phát hiện admin dùng script\nPlayer: %s\nDisplayName: %s\nUserId: %d\nLý do: %s\nGame: %s\nJobId: %s\nExecutor: %s\nTime: %s", t14, t15, t16, arg2, Place_, t19, t20, os.date("%d/%m/%Y %H:%M:%S"))
         })
-        syn_2 = syn
-        if syn_2 then
-            syn_2 = syn.request
+        syn_3 = syn
+        if syn_3 then
+            syn_3 = syn.request
         end
-        if not syn_2 then
-            syn_2 = http_request
+        if not syn_3 then
+            syn_3 = http_request
         end
-        if not syn_2 then
-            syn_2 = request
+        if not syn_3 then
+            syn_3 = request_1
         end
-        v5 = syn_2
+        v5 = syn_3
         if v5 then
             pcall(v5, {
                 Url = AdminWebhook,
@@ -4368,7 +4372,7 @@ v79_1("Boss", function()
         return u_126
     end
     u_101 = function(arg1)
-        local weaponEquipLock, v2_2, Humanoid_1, v3, v4, v5, v5_1, v6, v7, v8_1, v11, v12
+        local weaponEquipLock_1, v2_2, Humanoid_1, v3, v4, v5, v5_1, v6, v7, v8_1, v11, v12
         local v9_1, v10, Tool, Tool_1, v6_1, v7_1, v8_2, v9_2, v12_1, v13, v10_1, v11_1
         local Tool_2, Tool_3
         local v2_1 = not arg1
@@ -4384,12 +4388,12 @@ v79_1("Boss", function()
         if isCharacterDead() then
             return
         end
-        weaponEquipLock = weaponEquipLock
-        if weaponEquipLock then
+        weaponEquipLock_1 = weaponEquipLock
+        if weaponEquipLock_1 then
             local t3 = tostring(arg1)
-            weaponEquipLock = t3 == tostring(u_67)
+            weaponEquipLock_1 = t3 == tostring(u_67)
         end
-        if weaponEquipLock then
+        if weaponEquipLock_1 then
             return
         end
         if tick() - weaponEquipCooldown < 1.25 then
@@ -5347,56 +5351,60 @@ v79_1("Boss", function()
             end
         end
     end)
-    ;(function()
-        task.spawn(function()
-            local v1
-            while task.wait(0.1) do
-                v1 = u_65
-                if v1 then
-                    v1 = not updateInventory_1
+    do
+        (function()
+            task.spawn(function()
+                local v1
+                while task.wait(0.1) do
+                    v1 = u_65
+                    if v1 then
+                        v1 = not updateInventory_1
+                    end
+                    if not v1 then
+                        continue
+                    end
+                    u_110(u_82, true)
                 end
-                if not v1 then
-                    continue
-                end
-                u_110(u_82, true)
+            end)
+        end)()
+    end
+    do
+        (function()
+            local v1 = u_63.PlayerGui.LeftSide.Container.store
+            local t4_1 = v1:FindFirstChild("Frame3")
+            local v2_1 = t4_1
+            if v2_1 then
+                v2_1:Destroy()
             end
-        end)
-    end)()
-    ;(function()
-        local v1 = u_63.PlayerGui.LeftSide.Container.store
-        local t4_1 = v1:FindFirstChild("Frame3")
-        local v2_1 = t4_1
-        if v2_1 then
-            v2_1:Destroy()
-        end
-        u_95 = Instance.new("ScreenGui")
-        u_95.Name = "Frame3"
-        u_95.ResetOnSpawn = true
-        u_95.Enabled = false
-        u_95.Parent = v1
-        u_92 = Instance.new("TextLabel")
-        u_92.Parent = u_95
-        u_92.Size = UDim2.new(0, 400, 0, 30)
-        u_92.Position = UDim2.new(0.5, -200, 0, 25)
-        u_92.BackgroundTransparency = 0.3
-        u_92.BackgroundColor3 = Color3.new()
-        u_92.TextColor3 = Color3.new(1, 1, 1)
-        u_92.Font = Enum.Font.GothamBold
-        u_92.TextSize = 18
-        u_92.TextXAlignment = Enum.TextXAlignment.Center
-        u_92.Text = ""
-        local t3 = Instance.new("UICorner", u_92)
-        t3.CornerRadius = UDim.new(0, 6)
-        u_93 = Instance.new("UIStroke")
-        u_93.Parent = u_92
-        u_93.Thickness = 2
-        u_93.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        u_93.LineJoinMode = Enum.LineJoinMode.Round
-        u_93.Enabled = false
-        u_94 = Instance.new("UIGradient")
-        u_94.Parent = u_92
-        u_94.Rotation = 90
-    end)()
+            u_95 = Instance.new("ScreenGui")
+            u_95.Name = "Frame3"
+            u_95.ResetOnSpawn = true
+            u_95.Enabled = false
+            u_95.Parent = v1
+            u_92 = Instance.new("TextLabel")
+            u_92.Parent = u_95
+            u_92.Size = UDim2.new(0, 400, 0, 30)
+            u_92.Position = UDim2.new(0.5, -200, 0, 25)
+            u_92.BackgroundTransparency = 0.3
+            u_92.BackgroundColor3 = Color3.new()
+            u_92.TextColor3 = Color3.new(1, 1, 1)
+            u_92.Font = Enum.Font.GothamBold
+            u_92.TextSize = 18
+            u_92.TextXAlignment = Enum.TextXAlignment.Center
+            u_92.Text = ""
+            local t3 = Instance.new("UICorner", u_92)
+            t3.CornerRadius = UDim.new(0, 6)
+            u_93 = Instance.new("UIStroke")
+            u_93.Parent = u_92
+            u_93.Thickness = 2
+            u_93.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            u_93.LineJoinMode = Enum.LineJoinMode.Round
+            u_93.Enabled = false
+            u_94 = Instance.new("UIGradient")
+            u_94.Parent = u_92
+            u_94.Rotation = 90
+        end)()
+    end
     u_56.Boss:CreateButton({
         Title = "Teleport Đến Khu Boss",
         Callback = function()
@@ -5741,19 +5749,19 @@ v79_1("Music", function()
         end
     end
     u_81 = function(arg1)
-        local getcustomasset_1, v2, v3
-        local getcustomasset = getcustomasset
-        if not getcustomasset then
-            getcustomasset = getsynasset
-        end
-        if not getcustomasset then
-            return nil
-        end
-        getcustomasset_1 = getcustomasset
+        local getcustomasset_2, v2, v3
+        local getcustomasset_1 = getcustomasset
         if not getcustomasset_1 then
             getcustomasset_1 = getsynasset
         end
-        v2 = getcustomasset_1
+        if not getcustomasset_1 then
+            return nil
+        end
+        getcustomasset_2 = getcustomasset
+        if not getcustomasset_2 then
+            getcustomasset_2 = getsynasset
+        end
+        v2 = getcustomasset_2
         local t5 = u_73(arg1)
         v3 = t5
         if not isfile(v3) then
@@ -5771,7 +5779,7 @@ v79_1("Music", function()
         return string.format("%02d:%02d", math.floor(t4 / 60), t4 % 60)
     end
     u_83 = function()
-        local Parent, TimeLength, v1, TimePosition, v2, v4, v3, seekSlider, seekSlider_1
+        local Parent, TimeLength, v1, TimePosition, v2, v4, v3, seekSlider_1, seekSlider_2
         if not u_69 then
             return
         end
@@ -5812,20 +5820,20 @@ v79_1("Music", function()
             local t8 = string.format
             local t10 = u_82(v2)
             t6_1(u_69, t8("%s / %s\n%s", t10, u_82(v1), t5_1))
-            seekSlider = seekSlider
-            if seekSlider then
-                seekSlider = not ignoreSeekChange
-            end
-            if seekSlider then
-                seekSlider:SetValue(v3 * 100)
-            end
-        else
-            u_69:SetValue("Không có bài đang phát.")
             seekSlider_1 = seekSlider
             if seekSlider_1 then
                 seekSlider_1 = not ignoreSeekChange
             end
             if seekSlider_1 then
+                seekSlider:SetValue(v3 * 100)
+            end
+        else
+            u_69:SetValue("Không có bài đang phát.")
+            seekSlider_2 = seekSlider
+            if seekSlider_2 then
+                seekSlider_2 = not ignoreSeekChange
+            end
+            if seekSlider_2 then
                 seekSlider:SetValue(0)
             end
         end
@@ -8083,11 +8091,11 @@ u_58 = function()
     end)
     u_65("Spin")
     u_64.Spin = u_1.Heartbeat:Connect(function(arg1)
-        local spinEnabled = spinEnabled
-        if spinEnabled then
-            spinEnabled = u_63
+        local spinEnabled_1 = spinEnabled
+        if spinEnabled_1 then
+            spinEnabled_1 = u_63
         end
-        if spinEnabled then
+        if spinEnabled_1 then
             spinAngle = spinAngle + arg1 * Config.SpinSpeed
             local t5 = CFrame.new(u_63.Position)
             u_63.CFrame = t5 * CFrame.Angles(0, spinAngle, 0)
@@ -8298,7 +8306,7 @@ v79_1("Bug", function()
                 return
             end
             u_62 = v1
-            if not request then
+            if not request_1 then
                 warn("Executor không hỗ trợ request!")
                 return
             end
@@ -8306,7 +8314,7 @@ v79_1("Bug", function()
             local ret6
             local ret7
             ret6, ret7 = pcall(function()
-                request({
+                request_1({
                     Url = u_64,
                     Method = "POST",
                     Headers = {
@@ -8326,693 +8334,695 @@ v79_1("Bug", function()
         end
     })
 end)
-;(function()
-    local u_63, v6, u_64, v7, u_65, PrivateServerId, u_66, v9_1, u_67, u_68, u_69, u_70
-    local u_71, u_72, u_73, u_74, u_75, u_76, u_77, u_78, u_79, u_80, v23, v22
-    local v24_1, v23_1, Server, CreateBanner, v28, v30_1, v31, v30_2, v31_1, v30_3, v32, v34
-    local u_81, v25, v27, AddButton, v28_1, v30_4, v31_2, u_82
-    local u_61 = game:GetService("MarketplaceService")
-    local u_62 = game:GetService("Stats")
-    local t5 = game:GetService("RunService")
-    local v3 = t5
-    local tostring_1 = tostring
-    local JobId = game.JobId
-    if not JobId then
-        JobId = ""
-    end
-    u_63 = tostring_1(JobId)
-    local t7 = tonumber(game.PlaceId)
-    v6 = t7
-    if not v6 then
-        v6 = 0
-    end
-    u_64 = v6
-    local t8 = tonumber(game.GameId)
-    v7 = t8
-    if not v7 then
-        v7 = 0
-    end
-    u_65 = v7
-    PrivateServerId = game.PrivateServerId
-    if PrivateServerId then
-        PrivateServerId = game.PrivateServerId ~= ""
-    end
-    u_66 = PrivateServerId
-    v9_1 = u_66
-    if v9_1 then
-        v9_1 = "Private Server"
-    end
-    if not v9_1 then
-        v9_1 = "Public Server"
-    end
-    u_67 = v9_1
-    u_68 = "Place " .. tostring(u_64)
-    u_69 = ""
-    u_70 = ""
-    u_71 = {}
-    u_72 = function(arg1, arg2, arg3)
-        local v5 = rez
-        local Notify = v5.Notify
-        local v8_1 = "Duration"
-        local v9_2 = arg3
-        local v6_1 = { Title = arg1, Content = arg2 }
-        if not v9_2 then
-            v9_2 = 3
+do
+    (function()
+        local u_63, v6, u_64, v7, u_65, PrivateServerId, u_66, v9_1, u_67, u_68, u_69, u_70
+        local u_71, u_72, u_73, u_74, u_75, u_76, u_77, u_78, u_79, u_80, v23, v22
+        local v24_1, v23_1, Server, CreateBanner, v28, v30_1, v31, v30_2, v31_1, v30_3, v32, v34
+        local u_81, v25, v27, AddButton, v28_1, v30_4, v31_2, u_82
+        local u_61 = game:GetService("MarketplaceService")
+        local u_62 = game:GetService("Stats")
+        local t5 = game:GetService("RunService")
+        local v3 = t5
+        local tostring_1 = tostring
+        local JobId = game.JobId
+        if not JobId then
+            JobId = ""
         end
-        v6_1[v8_1] = v9_2
-        Notify(v5, v6_1)
-    end
-    u_73 = function(arg1, arg2)
-        local v3_1, v4, v7_1, v8_1
-        local setclipboard = setclipboard
-        if not setclipboard then
-            setclipboard = toclipboard
+        u_63 = tostring_1(JobId)
+        local t7 = tonumber(game.PlaceId)
+        v6 = t7
+        if not v6 then
+            v6 = 0
         end
-        v3_1 = setclipboard
-        if typeof(v3_1) == "function" then
-            v3_1(arg1)
-            v4 = u_72
-            v7_1 = "Đã sao chép "
-            v8_1 = arg2
-            if not v8_1 then
-                v8_1 = ""
-            end
-            v4(v7_1 .. v8_1, arg1)
-        else
-            u_72("Lỗi", "Executor không hỗ trợ copy clipboard.")
+        u_64 = v6
+        local t8 = tonumber(game.GameId)
+        v7 = t8
+        if not v7 then
+            v7 = 0
         end
-    end
-    u_74 = function(arg1)
-        local v3_1, v4, v5_1
-        local max = math.max
-        local v5 = 0
-        local floor = math.floor
-        local t8_1 = tonumber(arg1)
-        local v7_1 = t8_1
-        if not v7_1 then
-            v7_1 = 0
+        u_65 = v7
+        PrivateServerId = game.PrivateServerId
+        if PrivateServerId then
+            PrivateServerId = game.PrivateServerId ~= ""
         end
-        local t4 = max(v5, floor(v7_1))
-        local t5_1 = math.floor(t4 / 3600)
-        v3_1 = t5_1
-        local t6 = math.floor(t4 % 3600 / 60)
-        v4 = t6
-        v5_1 = t4 % 60
-        if 0 < v3_1 then
-            return string.format("%02d:%02d:%02d", v3_1, v4, v5_1)
+        u_66 = PrivateServerId
+        v9_1 = u_66
+        if v9_1 then
+            v9_1 = "Private Server"
         end
-        return string.format("%02d:%02d", v4, v5_1)
-    end
-    u_75 = function()
-        local ret3
-        local ret4
-        ret3, ret4 = pcall(function()
-            return u_62.Network.ServerStatsItem["Data Ping"]:GetValue()
-        end)
-        local v2 = ret4
-        local v3_1 = ret3
-        if v3_1 then
-            v3_1 = typeof(v2) == "number"
+        if not v9_1 then
+            v9_1 = "Public Server"
         end
-        if v3_1 then
-            local t4 = math.floor(v2 + 0.5)
-            v3_1 = t4
-        end
-        if not v3_1 then
-            v3_1 = 0
-        end
-        return v3_1
-    end
-    u_76 = 60
-    local t21 = tick()
-    u_77 = 0
-    u_78 = t21
-    u_79 = v3.RenderStepped:Connect(function()
-        u_77 = u_77 + 1
-        local t3 = tick()
-        local v1 = t3
-        if 0.5 <= v1 - u_78 then
-            local t3_1 = math.max
-            u_76 = t3_1(1, math.floor(u_77 / (v1 - u_78) + 0.5))
-            u_77 = 0
-            u_78 = v1
-        end
-    end)
-    u_80 = function(arg1)
-        local v2, v4, v5, tonumber_1, StatusCode, v6_1, v5_1, v6_2, v7_1, v8_1, v4_1, v5_2
-        local v6_3, v7_2
-        local syn_2 = syn
-        if syn_2 then
-            syn_2 = syn.request
-        end
-        if not syn_2 then
-            syn_2 = http
-            if syn_2 then
-                syn_2 = http.request
-            end
-        end
-        if not syn_2 then
-            syn_2 = http_request
-        end
-        if not syn_2 then
-            syn_2 = request
-        end
-        v2 = syn_2
-        if typeof(v2) == "function" then
-            local ret5
-            local ret6
-            ret5, ret6 = pcall(v2, {
-                Url = arg1,
-                Method = "GET",
-                Headers = { ["User-Agent"] = "Mozilla/5.0", Accept = "application/json" }
-            })
-            v4 = ret6
-            v5 = ret5
-            if v5 then
-                v5 = typeof(v4) == "table"
-            end
-            if v5 then
-                v5 = typeof(v4.Body) == "string"
-            end
-            if v5 then
-                v5 = v4.Body ~= ""
-            end
-            if v5 then
-                tonumber_1 = tonumber
-                StatusCode = v4.StatusCode
-                if not StatusCode then
-                    StatusCode = v4.Status
-                end
-                local t7_1 = tonumber_1(StatusCode)
-                v6_1 = t7_1
-                if not v6_1 then
-                    v6_1 = 200
-                end
-                v5_1 = v6_1
-                v6_2 = 200 <= v5_1
-                if v6_2 then
-                    v6_2 = v5_1 < 300
-                end
-                if v6_2 then
-                    local ret8
-                    local ret9
-                    ret8, ret9 = pcall(u_35.JSONDecode, u_35, v4.Body)
-                    v7_1 = ret9
-                    v8_1 = ret8
-                    if v8_1 then
-                        v8_1 = typeof(v7_1) == "table"
-                    end
-                    if v8_1 then
-                        return v7_1
-                    end
-                end
-            end
-        end
-        local ret5_1
-        local ret6_1
-        ret5_1, ret6_1 = pcall(game.HttpGet, game, arg1)
-        v4_1 = ret6_1
-        v5_2 = ret5_1
-        if v5_2 then
-            v5_2 = typeof(v4_1) == "string"
-        end
-        if v5_2 then
-            v5_2 = v4_1 ~= ""
-        end
-        if v5_2 then
-            local ret7
-            local ret8_1
-            ret7, ret8_1 = pcall(u_35.JSONDecode, u_35, v4_1)
-            v6_3 = ret8_1
-            v7_2 = ret7
-            if v7_2 then
-                v7_2 = typeof(v6_3) == "table"
-            end
-            if v7_2 then
-                return v6_3
-            end
-        end
-        return nil
-    end
-    v23 = 0 < u_64
-    if v23 then
-        v23 = "rbxthumb://type=GameThumbnail&id=" .. tostring(u_64) .. "&w=768&h=432"
-    end
-    if not v23 then
-        v23 = ""
-    end
-    v22 = v23
-    v24_1 = 0 < u_65
-    if v24_1 then
-        v24_1 = "rbxthumb://type=GameIcon&id=" .. tostring(u_65) .. "&w=512&h=512"
-    end
-    if not v24_1 then
-        v24_1 = ""
-    end
-    v23_1 = v24_1
-    Server = u_56.Server
-    CreateBanner = Server.CreateBanner
-    v30_1 = "BannerHeight"
-    v31 = u_54
-    v28 = {
-        Title = u_68,
-        Verified = rez.VerifiedTick ~= false,
-        Description = "Đang tải thông tin server...",
-        Banner = v22
-    }
-    if v31 then
-        v31 = 100
-    end
-    if not v31 then
-        v31 = 128
-    end
-    v28[v30_1] = v31
-    v28.Avatar = v23_1
-    v28.AvatarFallbackIcon = "roblox"
-    v30_2 = "AvatarSize"
-    v31_1 = u_54
-    if v31_1 then
-        v31_1 = 54
-    end
-    if not v31_1 then
-        v31_1 = 64
-    end
-    v28[v30_2] = v31_1
-    v28.AvatarCorner = 16
-    v28.Stats = {
-        {
-            Text = #u_34:GetPlayers() .. "/" .. u_34.MaxPlayers .. " Players",
-            Color = Color3.fromRGB(35, 165, 90)
-        },
-        {
-            Text = "Ping: ...ms",
-            Color = Color3.fromRGB(88, 101, 242)
-        },
-        {
-            Text = "Uptime: 00:00",
-            Color = Color3.fromRGB(148, 155, 164)
-        }
-    }
-    v30_3 = "ButtonText"
-    v32 = "Sao chép JobId  ("
-    v34 = u_63 ~= ""
-    if v34 then
-        v34 = u_63
-    end
-    if not v34 then
-        v34 = "Studio / Private"
-    end
-    v28[v30_3] = v32 .. v34 .. ")"
-    v28.ButtonColor = Color3.fromRGB(88, 101, 242)
-    v28.Callback = function()
-        if u_63 ~= "" then
-            u_73(u_63, "JobId")
-        else
-            u_73(tostring(u_64), "PlaceId")
-        end
-    end
-    u_81 = CreateBanner(Server, v28)
-    task.spawn(function()
-        local v4_1, v4_2, v4_3, SetTitle, v5, v5_1, v6_1, u_84
-        local u_83 = ""
-        local ret4
-        local ret5
-        ret4, ret5 = pcall(function()
-            return u_61:GetProductInfo(u_64)
-        end)
-        local v3_1 = ret5
-        local v4 = ret4
-        if v4 then
-            v4 = typeof(v3_1) == "table"
-        end
-        if v4 then
-            v4_1 = typeof(v3_1.Name) == "string"
-            if v4_1 then
-                v4_1 = v3_1.Name ~= ""
-            end
-            if v4_1 then
-                u_68 = v3_1.Name
-            end
-            v4_2 = typeof(v3_1.Creator) == "table"
-            if v4_2 then
-                v4_2 = typeof(v3_1.Creator.Name) == "string"
-            end
-            if v4_2 then
-                u_69 = v3_1.Creator.Name
-            end
-            local t5_1 = tonumber(v3_1.IconImageAssetId)
-            v4_3 = t5_1
-            if v4_3 then
-                v4_3 = 0 < tonumber(v3_1.IconImageAssetId)
-            end
-            if v4_3 then
-                u_83 = "rbxassetid://" .. tostring(v3_1.IconImageAssetId)
-            end
-            u_81:SetTitle(u_68)
-        end
-        SetTitle = u_65
-        v5 = SetTitle <= 0
-        if v5 then
-            v5 = 0 < u_64
-        end
-        if v5 then
-            local t7_1 = u_80("https://apis.roblox.com/universes/v1/places/" .. tostring(u_64) .. "/universe")
-            v5_1 = t7_1
-            v6_1 = typeof(v5_1) == "table"
-            if v6_1 then
-                local t7_2 = tonumber(v5_1.universeId)
-                v6_1 = t7_2
-            end
-            if v6_1 then
-                SetTitle = tonumber(v5_1.universeId)
-                u_65 = SetTitle
-            end
-        end
-        if 0 < SetTitle then
-            u_84 = nil
-            task.spawn(function()
-                local v2, v3_2
-                local t3 = u_80("https://thumbnails.roblox.com/v1/games/icons?universeIds=" .. tostring(SetTitle) .. "&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false")
-                local v1 = t3
-                local imageUrl = typeof(v1) == "table"
-                if imageUrl then
-                    imageUrl = typeof(v1.data) == "table"
-                end
-                if imageUrl then
-                    imageUrl = v1.data[1]
-                end
-                if imageUrl then
-                    imageUrl = v1.data[1].imageUrl
-                end
-                v2 = imageUrl
-                v3_2 = typeof(v2) == "string"
-                if v3_2 then
-                    v3_2 = v2 ~= ""
-                end
-                if v3_2 then
-                    u_84 = v2
-                    local t3_1 = u_81.SetAvatar
-                    t3_1(u_81, v2, "game_icon_" .. tostring(SetTitle))
-                elseif u_83 ~= "" then
-                    u_81:SetAvatar(u_83)
-                end
-            end)
-            task.spawn(function()
-                local v2, imageUrl, v3_3, v4_4
-                local t3 = u_80("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=" .. tostring(SetTitle) .. "&countPerUniverse=1&defaults=true&size=768x432&format=Png&isCircular=false")
-                local v1 = t3
-                local v3_2 = typeof(v1) == "table"
-                if v3_2 then
-                    v3_2 = typeof(v1.data) == "table"
-                end
-                if v3_2 then
-                    v3_2 = v1.data[1]
-                end
-                v2 = v3_2
-                imageUrl = typeof(v2) == "table"
-                if imageUrl then
-                    imageUrl = typeof(v2.thumbnails) == "table"
-                end
-                if imageUrl then
-                    imageUrl = v2.thumbnails[1]
-                end
-                if imageUrl then
-                    imageUrl = v2.thumbnails[1].imageUrl
-                end
-                v3_3 = imageUrl
-                v4_4 = typeof(v3_3) == "string"
-                if v4_4 then
-                    v4_4 = v3_3 ~= ""
-                end
-                if v4_4 then
-                    local t4 = u_81.SetBanner
-                    t4(u_81, v3_3, "game_banner_" .. tostring(SetTitle))
-                elseif u_84 then
-                    local t4_1 = u_81.SetBanner
-                    t4_1(u_81, u_84, "game_icon_" .. tostring(SetTitle))
-                end
-            end)
-        elseif u_83 ~= "" then
-            u_81:SetAvatar(u_83)
-        end
-    end)
-    task.spawn(function()
-        local v1, v2, v3_1, v5, v4, v5_1, v7_1, v8_1, v10, v11, v8_2, v9_2
-        local Connected
-        while not rez.Unloaded do
-            v1 = #u_34:GetPlayers()
-            v2 = u_34.MaxPlayers
-            local t5_1 = u_75()
-            v3_1 = t5_1
-            v5 = v3_1 <= 100
-            if v5 then
-                local t6 = Color3.fromRGB(35, 165, 90)
-                v5 = t6
-            end
-            if not v5 then
-                v5 = v3_1 <= 200
-                if v5 then
-                    local t6_1 = Color3.fromRGB(240, 178, 50)
-                    v5 = t6_1
-                end
-                if not v5 then
-                    local t6_2 = Color3.fromRGB(242, 63, 67)
-                    v5 = t6_2
-                end
-            end
-            v4 = v5
-            local t7_1 = u_74(workspace.DistributedGameTime)
-            v5_1 = t7_1
-            v8_1 = 2
-            v10 = "JobId: "
-            v11 = u_63 ~= ""
-            v7_1 = {
-                string.format("%s PlaceId: %d", u_67, u_64)
-            }
-            if v11 then
-                v11 = u_63
-            end
-            if not v11 then
-                v11 = "Không có"
-            end
-            v7_1[v8_1] = v10 .. v11
-            v8_2 = 3
-            v9_2 = u_69 ~= ""
-            if v9_2 then
-                v9_2 = "Server Time: " .. u_74(workspace:GetServerTimeNow())
-            end
+        u_67 = v9_1
+        u_68 = "Place " .. tostring(u_64)
+        u_69 = ""
+        u_70 = ""
+        u_71 = {}
+        u_72 = function(arg1, arg2, arg3)
+            local v5 = rez
+            local Notify = v5.Notify
+            local v8_1 = "Duration"
+            local v9_2 = arg3
+            local v6_1 = { Title = arg1, Content = arg2 }
             if not v9_2 then
-                v9_2 = "Server Time: " .. u_74(workspace:GetServerTimeNow())
+                v9_2 = 3
             end
-            v7_1[v8_2] = v9_2
-            local t7_2 = u_81.SetDesc
-            t7_2(u_81, table.concat(v7_1, "\n"))
-            local t7_3 = u_81.SetStats
-            t7_3(u_81, {
-                {
-                    Text = string.format("%d/%d Players", v1, v2),
-                    Color = Color3.fromRGB(35, 165, 90)
-                },
-                {
-                    Text = string.format("Ping: %dms", v3_1),
-                    Color = v4
-                },
-                {
-                    Text = "Uptime: " .. v5_1,
-                    Color = Color3.fromRGB(148, 155, 164)
-                }
-            })
-            task.wait(2)
+            v6_1[v8_1] = v9_2
+            Notify(v5, v6_1)
         end
-        Connected = u_79
-        if Connected then
-            Connected = u_79.Connected
+        u_73 = function(arg1, arg2)
+            local v3_1, v4, v7_1, v8_1
+            local setclipboard_1 = setclipboard
+            if not setclipboard_1 then
+                setclipboard_1 = toclipboard
+            end
+            v3_1 = setclipboard_1
+            if typeof(v3_1) == "function" then
+                v3_1(arg1)
+                v4 = u_72
+                v7_1 = "Đã sao chép "
+                v8_1 = arg2
+                if not v8_1 then
+                    v8_1 = ""
+                end
+                v4(v7_1 .. v8_1, arg1)
+            else
+                u_72("Lỗi", "Executor không hỗ trợ copy clipboard.")
+            end
         end
-        if Connected then
-            u_79:Disconnect()
-        end
-    end)
-    local t27 = u_56.Server:CreateSection("Thông Tin & Sao Chép")
-    v25 = t27
-    v27 = v25
-    AddButton = v27.AddButton
-    v30_4 = "Description"
-    v31_2 = u_63 ~= ""
-    v28_1 = { Title = "Copy JobId Server", RightIcon = "copy" }
-    if v31_2 then
-        v31_2 = u_63
-    end
-    if not v31_2 then
-        v31_2 = "Private / Không có JobId"
-    end
-    v28_1[v30_4] = v31_2
-    v28_1.Callback = function()
-        u_73(u_63, "JobId")
-    end
-    AddButton(v27, v28_1)
-    v25:AddButton({
-        Title = "Copy Script Join Server",
-        RightIcon = "copy",
-        Description = "Tạo lệnh để bạn bè vào cùng server",
-        Callback = function()
-            u_73(string.format("game:GetService(\"TeleportService\"):TeleportToPlaceInstance(%d, \"%s\", game:GetService(\"Players\").LocalPlayer)", u_64, u_63), "Script Join")
-        end
-    })
-    local t28 = u_56.Server:CreateSection("Điều Khiển Server")
-    t28:AddInput("ServerJobIdInput", {
-        Title = "Nhập JobId",
-        Placeholder = "Dán JobId vào đây...",
-        Default = "",
-        Callback = function(arg1)
-            local v2
-            local tostring_2 = tostring
-            local v7_1 = arg1
+        u_74 = function(arg1)
+            local v3_1, v4, v5_1
+            local max = math.max
+            local v5 = 0
+            local floor = math.floor
+            local t8_1 = tonumber(arg1)
+            local v7_1 = t8_1
             if not v7_1 then
-                v7_1 = ""
+                v7_1 = 0
             end
-            local t3 = tostring_2(v7_1):match("^%s*(.-)%s*$")
-            v2 = t3
-            if not v2 then
-                v2 = ""
+            local t4 = max(v5, floor(v7_1))
+            local t5_1 = math.floor(t4 / 3600)
+            v3_1 = t5_1
+            local t6 = math.floor(t4 % 3600 / 60)
+            v4 = t6
+            v5_1 = t4 % 60
+            if 0 < v3_1 then
+                return string.format("%02d:%02d:%02d", v3_1, v4, v5_1)
             end
-            u_70 = v2
+            return string.format("%02d:%02d", v4, v5_1)
         end
-    })
-    t28:AddButton({
-        Title = "Join JobId",
-        RightIcon = "log-in",
-        Description = "Teleport thẳng đến server có JobId đã nhập",
-        Callback = function()
-            local v2
-            if u_70 == "" then
-                u_72("Lỗi", "Vui lòng nhập JobId trước!")
-                return
-            end
+        u_75 = function()
             local ret3
             local ret4
             ret3, ret4 = pcall(function()
-                u_8:TeleportToPlaceInstance(u_64, u_70, u_37)
+                return u_62.Network.ServerStatsItem["Data Ping"]:GetValue()
             end)
-            v2 = ret4
-            if ret3 then
-                u_72("Teleporting...", "Đang vào JobId: " .. u_70, 4)
-            else
-                u_72("Lỗi", "Không thể join JobId: " .. tostring(v2), 4)
+            local v2 = ret4
+            local v3_1 = ret3
+            if v3_1 then
+                v3_1 = typeof(v2) == "number"
             end
+            if v3_1 then
+                local t4 = math.floor(v2 + 0.5)
+                v3_1 = t4
+            end
+            if not v3_1 then
+                v3_1 = 0
+            end
+            return v3_1
         end
-    })
-    t28:AddButton({
-        Title = "Rejoin Server",
-        RightIcon = "refresh-cw",
-        Description = "Tự nhận diện và kết nối lại server hiện tại (" .. u_67 .. ")",
-        Callback = function()
-            if u_66 then
-                u_72("Rejoin", "Đang vào lại Private Server...", 3)
-                u_8:TeleportToPrivateServer(u_64, game.PrivateServerId, { u_37 })
-            elseif u_63 ~= "" then
-                u_72("Rejoin", "Đang vào lại đúng Public Server...", 3)
-                u_8:TeleportToPlaceInstance(u_64, u_63, u_37)
-            else
-                u_72("Rejoin", "Đang vào lại Public Server...", 3)
-                u_8:Teleport(u_64, u_37)
+        u_76 = 60
+        local t21 = tick()
+        u_77 = 0
+        u_78 = t21
+        u_79 = v3.RenderStepped:Connect(function()
+            u_77 = u_77 + 1
+            local t3 = tick()
+            local v1 = t3
+            if 0.5 <= v1 - u_78 then
+                local t3_1 = math.max
+                u_76 = t3_1(1, math.floor(u_77 / (v1 - u_78) + 0.5))
+                u_77 = 0
+                u_78 = v1
             end
-        end
-    })
-    u_82 = function(arg1, arg2)
-        local format, v7_1, v8_1, v9_2, v5, v6_1, v6_2, v7_2, v8_2, v11, v12, v9_3
-        local v10, v12_1, v11_1, v13, v12_2, v13_1, nextPageCursor
-        local v3_1 = ""
-        u_71 = {}
-        while true do
-            format = string.format
-            v7_1 = "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100&cursor=%s"
-            v8_1 = u_64
-            v9_2 = arg1
-            if not v9_2 then
-                v9_2 = "Asc"
+        end)
+        u_80 = function(arg1)
+            local v2, v4, v5, tonumber_1, StatusCode, v6_1, v5_1, v6_2, v7_1, v8_1, v4_1, v5_2
+            local v6_3, v7_2
+            local syn_3 = syn
+            if syn_3 then
+                syn_3 = syn.request
             end
-            local t7_1 = u_80(format(v7_1, v8_1, v9_2, v3_1))
-            v5 = t7_1
-            v6_1 = typeof(v5) ~= "table"
-            if not v6_1 then
-                v6_1 = typeof(v5.data) ~= "table"
-            end
-            if v6_1 then
-                u_72("Lỗi", "Không lấy được danh sách server từ Roblox API.", 4)
-                return
-            end
-            v6_2, v7_2, v8_2 = ipairs(v5.data)
-            while true do
-                v11, v12 = v6_2(v7_2, v8_2)
-                if not (v11 ~= nil) then
-                    break
+            if not syn_3 then
+                syn_3 = http
+                if syn_3 then
+                    syn_3 = http.request
                 end
-                v8_2 = v11
-                v9_3 = v11
-                v10 = v12
-                local t13 = tonumber(v10.playing)
-                v12_1 = t13
-                if not v12_1 then
-                    v12_1 = 0
+            end
+            if not syn_3 then
+                syn_3 = http_request
+            end
+            if not syn_3 then
+                syn_3 = request_1
+            end
+            v2 = syn_3
+            if typeof(v2) == "function" then
+                local ret5
+                local ret6
+                ret5, ret6 = pcall(v2, {
+                    Url = arg1,
+                    Method = "GET",
+                    Headers = { ["User-Agent"] = "Mozilla/5.0", Accept = "application/json" }
+                })
+                v4 = ret6
+                v5 = ret5
+                if v5 then
+                    v5 = typeof(v4) == "table"
                 end
-                v11_1 = v12_1
-                local t14 = tonumber(v10.maxPlayers)
-                v13 = t14
-                if not v13 then
-                    v13 = 0
+                if v5 then
+                    v5 = typeof(v4.Body) == "string"
                 end
-                v12_2 = v13
-                v13_1 = v11_1 < v12_2
-                if v13_1 then
-                    v13_1 = not arg2
-                    if not v13_1 then
-                        v13_1 = 1 <= v11_1
+                if v5 then
+                    v5 = v4.Body ~= ""
+                end
+                if v5 then
+                    tonumber_1 = tonumber
+                    StatusCode = v4.StatusCode
+                    if not StatusCode then
+                        StatusCode = v4.Status
+                    end
+                    local t7_1 = tonumber_1(StatusCode)
+                    v6_1 = t7_1
+                    if not v6_1 then
+                        v6_1 = 200
+                    end
+                    v5_1 = v6_1
+                    v6_2 = 200 <= v5_1
+                    if v6_2 then
+                        v6_2 = v5_1 < 300
+                    end
+                    if v6_2 then
+                        local ret8
+                        local ret9
+                        ret8, ret9 = pcall(u_35.JSONDecode, u_35, v4.Body)
+                        v7_1 = ret9
+                        v8_1 = ret8
+                        if v8_1 then
+                            v8_1 = typeof(v7_1) == "table"
+                        end
+                        if v8_1 then
+                            return v7_1
+                        end
                     end
                 end
-                if v13_1 then
-                    v13_1 = v10.id ~= u_63
+            end
+            local ret5_1
+            local ret6_1
+            ret5_1, ret6_1 = pcall(game.HttpGet, game, arg1)
+            v4_1 = ret6_1
+            v5_2 = ret5_1
+            if v5_2 then
+                v5_2 = typeof(v4_1) == "string"
+            end
+            if v5_2 then
+                v5_2 = v4_1 ~= ""
+            end
+            if v5_2 then
+                local ret7
+                local ret8_1
+                ret7, ret8_1 = pcall(u_35.JSONDecode, u_35, v4_1)
+                v6_3 = ret8_1
+                v7_2 = ret7
+                if v7_2 then
+                    v7_2 = typeof(v6_3) == "table"
                 end
-                if v13_1 then
-                    v13_1 = not u_71[v10.id]
+                if v7_2 then
+                    return v6_3
                 end
-                if not v13_1 then
+            end
+            return nil
+        end
+        v23 = 0 < u_64
+        if v23 then
+            v23 = "rbxthumb://type=GameThumbnail&id=" .. tostring(u_64) .. "&w=768&h=432"
+        end
+        if not v23 then
+            v23 = ""
+        end
+        v22 = v23
+        v24_1 = 0 < u_65
+        if v24_1 then
+            v24_1 = "rbxthumb://type=GameIcon&id=" .. tostring(u_65) .. "&w=512&h=512"
+        end
+        if not v24_1 then
+            v24_1 = ""
+        end
+        v23_1 = v24_1
+        Server = u_56.Server
+        CreateBanner = Server.CreateBanner
+        v30_1 = "BannerHeight"
+        v31 = u_54
+        v28 = {
+            Title = u_68,
+            Verified = rez.VerifiedTick ~= false,
+            Description = "Đang tải thông tin server...",
+            Banner = v22
+        }
+        if v31 then
+            v31 = 100
+        end
+        if not v31 then
+            v31 = 128
+        end
+        v28[v30_1] = v31
+        v28.Avatar = v23_1
+        v28.AvatarFallbackIcon = "roblox"
+        v30_2 = "AvatarSize"
+        v31_1 = u_54
+        if v31_1 then
+            v31_1 = 54
+        end
+        if not v31_1 then
+            v31_1 = 64
+        end
+        v28[v30_2] = v31_1
+        v28.AvatarCorner = 16
+        v28.Stats = {
+            {
+                Text = #u_34:GetPlayers() .. "/" .. u_34.MaxPlayers .. " Players",
+                Color = Color3.fromRGB(35, 165, 90)
+            },
+            {
+                Text = "Ping: ...ms",
+                Color = Color3.fromRGB(88, 101, 242)
+            },
+            {
+                Text = "Uptime: 00:00",
+                Color = Color3.fromRGB(148, 155, 164)
+            }
+        }
+        v30_3 = "ButtonText"
+        v32 = "Sao chép JobId  ("
+        v34 = u_63 ~= ""
+        if v34 then
+            v34 = u_63
+        end
+        if not v34 then
+            v34 = "Studio / Private"
+        end
+        v28[v30_3] = v32 .. v34 .. ")"
+        v28.ButtonColor = Color3.fromRGB(88, 101, 242)
+        v28.Callback = function()
+            if u_63 ~= "" then
+                u_73(u_63, "JobId")
+            else
+                u_73(tostring(u_64), "PlaceId")
+            end
+        end
+        u_81 = CreateBanner(Server, v28)
+        task.spawn(function()
+            local v4_1, v4_2, v4_3, SetTitle, v5, v5_1, v6_1, u_84
+            local u_83 = ""
+            local ret4
+            local ret5
+            ret4, ret5 = pcall(function()
+                return u_61:GetProductInfo(u_64)
+            end)
+            local v3_1 = ret5
+            local v4 = ret4
+            if v4 then
+                v4 = typeof(v3_1) == "table"
+            end
+            if v4 then
+                v4_1 = typeof(v3_1.Name) == "string"
+                if v4_1 then
+                    v4_1 = v3_1.Name ~= ""
+                end
+                if v4_1 then
+                    u_68 = v3_1.Name
+                end
+                v4_2 = typeof(v3_1.Creator) == "table"
+                if v4_2 then
+                    v4_2 = typeof(v3_1.Creator.Name) == "string"
+                end
+                if v4_2 then
+                    u_69 = v3_1.Creator.Name
+                end
+                local t5_1 = tonumber(v3_1.IconImageAssetId)
+                v4_3 = t5_1
+                if v4_3 then
+                    v4_3 = 0 < tonumber(v3_1.IconImageAssetId)
+                end
+                if v4_3 then
+                    u_83 = "rbxassetid://" .. tostring(v3_1.IconImageAssetId)
+                end
+                u_81:SetTitle(u_68)
+            end
+            SetTitle = u_65
+            v5 = SetTitle <= 0
+            if v5 then
+                v5 = 0 < u_64
+            end
+            if v5 then
+                local t7_1 = u_80("https://apis.roblox.com/universes/v1/places/" .. tostring(u_64) .. "/universe")
+                v5_1 = t7_1
+                v6_1 = typeof(v5_1) == "table"
+                if v6_1 then
+                    local t7_2 = tonumber(v5_1.universeId)
+                    v6_1 = t7_2
+                end
+                if v6_1 then
+                    SetTitle = tonumber(v5_1.universeId)
+                    u_65 = SetTitle
+                end
+            end
+            if 0 < SetTitle then
+                u_84 = nil
+                task.spawn(function()
+                    local v2, v3_2
+                    local t3 = u_80("https://thumbnails.roblox.com/v1/games/icons?universeIds=" .. tostring(SetTitle) .. "&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false")
+                    local v1 = t3
+                    local imageUrl = typeof(v1) == "table"
+                    if imageUrl then
+                        imageUrl = typeof(v1.data) == "table"
+                    end
+                    if imageUrl then
+                        imageUrl = v1.data[1]
+                    end
+                    if imageUrl then
+                        imageUrl = v1.data[1].imageUrl
+                    end
+                    v2 = imageUrl
+                    v3_2 = typeof(v2) == "string"
+                    if v3_2 then
+                        v3_2 = v2 ~= ""
+                    end
+                    if v3_2 then
+                        u_84 = v2
+                        local t3_1 = u_81.SetAvatar
+                        t3_1(u_81, v2, "game_icon_" .. tostring(SetTitle))
+                    elseif u_83 ~= "" then
+                        u_81:SetAvatar(u_83)
+                    end
+                end)
+                task.spawn(function()
+                    local v2, imageUrl, v3_3, v4_4
+                    local t3 = u_80("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=" .. tostring(SetTitle) .. "&countPerUniverse=1&defaults=true&size=768x432&format=Png&isCircular=false")
+                    local v1 = t3
+                    local v3_2 = typeof(v1) == "table"
+                    if v3_2 then
+                        v3_2 = typeof(v1.data) == "table"
+                    end
+                    if v3_2 then
+                        v3_2 = v1.data[1]
+                    end
+                    v2 = v3_2
+                    imageUrl = typeof(v2) == "table"
+                    if imageUrl then
+                        imageUrl = typeof(v2.thumbnails) == "table"
+                    end
+                    if imageUrl then
+                        imageUrl = v2.thumbnails[1]
+                    end
+                    if imageUrl then
+                        imageUrl = v2.thumbnails[1].imageUrl
+                    end
+                    v3_3 = imageUrl
+                    v4_4 = typeof(v3_3) == "string"
+                    if v4_4 then
+                        v4_4 = v3_3 ~= ""
+                    end
+                    if v4_4 then
+                        local t4 = u_81.SetBanner
+                        t4(u_81, v3_3, "game_banner_" .. tostring(SetTitle))
+                    elseif u_84 then
+                        local t4_1 = u_81.SetBanner
+                        t4_1(u_81, u_84, "game_icon_" .. tostring(SetTitle))
+                    end
+                end)
+            elseif u_83 ~= "" then
+                u_81:SetAvatar(u_83)
+            end
+        end)
+        task.spawn(function()
+            local v1, v2, v3_1, v5, v4, v5_1, v7_1, v8_1, v10, v11, v8_2, v9_2
+            local Connected
+            while not rez.Unloaded do
+                v1 = #u_34:GetPlayers()
+                v2 = u_34.MaxPlayers
+                local t5_1 = u_75()
+                v3_1 = t5_1
+                v5 = v3_1 <= 100
+                if v5 then
+                    local t6 = Color3.fromRGB(35, 165, 90)
+                    v5 = t6
+                end
+                if not v5 then
+                    v5 = v3_1 <= 200
+                    if v5 then
+                        local t6_1 = Color3.fromRGB(240, 178, 50)
+                        v5 = t6_1
+                    end
+                    if not v5 then
+                        local t6_2 = Color3.fromRGB(242, 63, 67)
+                        v5 = t6_2
+                    end
+                end
+                v4 = v5
+                local t7_1 = u_74(workspace.DistributedGameTime)
+                v5_1 = t7_1
+                v8_1 = 2
+                v10 = "JobId: "
+                v11 = u_63 ~= ""
+                v7_1 = {
+                    string.format("%s PlaceId: %d", u_67, u_64)
+                }
+                if v11 then
+                    v11 = u_63
+                end
+                if not v11 then
+                    v11 = "Không có"
+                end
+                v7_1[v8_1] = v10 .. v11
+                v8_2 = 3
+                v9_2 = u_69 ~= ""
+                if v9_2 then
+                    v9_2 = "Server Time: " .. u_74(workspace:GetServerTimeNow())
+                end
+                if not v9_2 then
+                    v9_2 = "Server Time: " .. u_74(workspace:GetServerTimeNow())
+                end
+                v7_1[v8_2] = v9_2
+                local t7_2 = u_81.SetDesc
+                t7_2(u_81, table.concat(v7_1, "\n"))
+                local t7_3 = u_81.SetStats
+                t7_3(u_81, {
+                    {
+                        Text = string.format("%d/%d Players", v1, v2),
+                        Color = Color3.fromRGB(35, 165, 90)
+                    },
+                    {
+                        Text = string.format("Ping: %dms", v3_1),
+                        Color = v4
+                    },
+                    {
+                        Text = "Uptime: " .. v5_1,
+                        Color = Color3.fromRGB(148, 155, 164)
+                    }
+                })
+                task.wait(2)
+            end
+            Connected = u_79
+            if Connected then
+                Connected = u_79.Connected
+            end
+            if Connected then
+                u_79:Disconnect()
+            end
+        end)
+        local t27 = u_56.Server:CreateSection("Thông Tin & Sao Chép")
+        v25 = t27
+        v27 = v25
+        AddButton = v27.AddButton
+        v30_4 = "Description"
+        v31_2 = u_63 ~= ""
+        v28_1 = { Title = "Copy JobId Server", RightIcon = "copy" }
+        if v31_2 then
+            v31_2 = u_63
+        end
+        if not v31_2 then
+            v31_2 = "Private / Không có JobId"
+        end
+        v28_1[v30_4] = v31_2
+        v28_1.Callback = function()
+            u_73(u_63, "JobId")
+        end
+        AddButton(v27, v28_1)
+        v25:AddButton({
+            Title = "Copy Script Join Server",
+            RightIcon = "copy",
+            Description = "Tạo lệnh để bạn bè vào cùng server",
+            Callback = function()
+                u_73(string.format("game:GetService(\"TeleportService\"):TeleportToPlaceInstance(%d, \"%s\", game:GetService(\"Players\").LocalPlayer)", u_64, u_63), "Script Join")
+            end
+        })
+        local t28 = u_56.Server:CreateSection("Điều Khiển Server")
+        t28:AddInput("ServerJobIdInput", {
+            Title = "Nhập JobId",
+            Placeholder = "Dán JobId vào đây...",
+            Default = "",
+            Callback = function(arg1)
+                local v2
+                local tostring_2 = tostring
+                local v7_1 = arg1
+                if not v7_1 then
+                    v7_1 = ""
+                end
+                local t3 = tostring_2(v7_1):match("^%s*(.-)%s*$")
+                v2 = t3
+                if not v2 then
+                    v2 = ""
+                end
+                u_70 = v2
+            end
+        })
+        t28:AddButton({
+            Title = "Join JobId",
+            RightIcon = "log-in",
+            Description = "Teleport thẳng đến server có JobId đã nhập",
+            Callback = function()
+                local v2
+                if u_70 == "" then
+                    u_72("Lỗi", "Vui lòng nhập JobId trước!")
+                    return
+                end
+                local ret3
+                local ret4
+                ret3, ret4 = pcall(function()
+                    u_8:TeleportToPlaceInstance(u_64, u_70, u_37)
+                end)
+                v2 = ret4
+                if ret3 then
+                    u_72("Teleporting...", "Đang vào JobId: " .. u_70, 4)
+                else
+                    u_72("Lỗi", "Không thể join JobId: " .. tostring(v2), 4)
+                end
+            end
+        })
+        t28:AddButton({
+            Title = "Rejoin Server",
+            RightIcon = "refresh-cw",
+            Description = "Tự nhận diện và kết nối lại server hiện tại (" .. u_67 .. ")",
+            Callback = function()
+                if u_66 then
+                    u_72("Rejoin", "Đang vào lại Private Server...", 3)
+                    u_8:TeleportToPrivateServer(u_64, game.PrivateServerId, { u_37 })
+                elseif u_63 ~= "" then
+                    u_72("Rejoin", "Đang vào lại đúng Public Server...", 3)
+                    u_8:TeleportToPlaceInstance(u_64, u_63, u_37)
+                else
+                    u_72("Rejoin", "Đang vào lại Public Server...", 3)
+                    u_8:Teleport(u_64, u_37)
+                end
+            end
+        })
+        u_82 = function(arg1, arg2)
+            local format, v7_1, v8_1, v9_2, v5, v6_1, v6_2, v7_2, v8_2, v11, v12, v9_3
+            local v10, v12_1, v11_1, v13, v12_2, v13_1, nextPageCursor
+            local v3_1 = ""
+            u_71 = {}
+            while true do
+                format = string.format
+                v7_1 = "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100&cursor=%s"
+                v8_1 = u_64
+                v9_2 = arg1
+                if not v9_2 then
+                    v9_2 = "Asc"
+                end
+                local t7_1 = u_80(format(v7_1, v8_1, v9_2, v3_1))
+                v5 = t7_1
+                v6_1 = typeof(v5) ~= "table"
+                if not v6_1 then
+                    v6_1 = typeof(v5.data) ~= "table"
+                end
+                if v6_1 then
+                    u_72("Lỗi", "Không lấy được danh sách server từ Roblox API.", 4)
+                    return
+                end
+                v6_2, v7_2, v8_2 = ipairs(v5.data)
+                while true do
+                    v11, v12 = v6_2(v7_2, v8_2)
+                    if not (v11 ~= nil) then
+                        break
+                    end
+                    v8_2 = v11
+                    v9_3 = v11
+                    v10 = v12
+                    local t13 = tonumber(v10.playing)
+                    v12_1 = t13
+                    if not v12_1 then
+                        v12_1 = 0
+                    end
+                    v11_1 = v12_1
+                    local t14 = tonumber(v10.maxPlayers)
+                    v13 = t14
+                    if not v13 then
+                        v13 = 0
+                    end
+                    v12_2 = v13
+                    v13_1 = v11_1 < v12_2
+                    if v13_1 then
+                        v13_1 = not arg2
+                        if not v13_1 then
+                            v13_1 = 1 <= v11_1
+                        end
+                    end
+                    if v13_1 then
+                        v13_1 = v10.id ~= u_63
+                    end
+                    if v13_1 then
+                        v13_1 = not u_71[v10.id]
+                    end
+                    if not v13_1 then
+                        continue
+                    end
+                    u_71[v10.id] = true
+                    u_72("Hop Server", string.format("Đang chuyển sang server (%d/%d người)...", v11_1, v12_2), 4)
+                    task.wait(0.8)
+                    u_8:TeleportToPlaceInstance(u_64, v10.id, u_37)
+                    return
+                end
+                nextPageCursor = v5.nextPageCursor
+                if not nextPageCursor then
+                    nextPageCursor = ""
+                end
+                v3_1 = nextPageCursor
+                if not (v3_1 == "") then
                     continue
                 end
-                u_71[v10.id] = true
-                u_72("Hop Server", string.format("Đang chuyển sang server (%d/%d người)...", v11_1, v12_2), 4)
-                task.wait(0.8)
-                u_8:TeleportToPlaceInstance(u_64, v10.id, u_37)
+                u_72("Không tìm thấy", "Không còn server phù hợp để chuyển.", 4)
                 return
             end
-            nextPageCursor = v5.nextPageCursor
-            if not nextPageCursor then
-                nextPageCursor = ""
+        end
+        t28:AddButton({
+            Title = "Hop Server",
+            RightIcon = "shuffle",
+            Description = "Tìm và chuyển sang server khác còn chỗ trống",
+            Callback = function()
+                u_82("Desc", false)
             end
-            v3_1 = nextPageCursor
-            if not (v3_1 == "") then
-                continue
+        })
+        t28:AddButton({
+            Title = "Hop Server Ít Người",
+            RightIcon = "shuffle",
+            Description = "Tìm server ít người chơi nhất để đỡ lag",
+            Callback = function()
+                u_82("Asc", true)
             end
-            u_72("Không tìm thấy", "Không còn server phù hợp để chuyển.", 4)
-            return
-        end
-    end
-    t28:AddButton({
-        Title = "Hop Server",
-        RightIcon = "shuffle",
-        Description = "Tìm và chuyển sang server khác còn chỗ trống",
-        Callback = function()
-            u_82("Desc", false)
-        end
-    })
-    t28:AddButton({
-        Title = "Hop Server Ít Người",
-        RightIcon = "shuffle",
-        Description = "Tìm server ít người chơi nhất để đỡ lag",
-        Callback = function()
-            u_82("Asc", true)
-        end
-    })
-end)()
+        })
+    end)()
+end
 nuc()
 u_59 = pcall(function()
     if setfpscap then
