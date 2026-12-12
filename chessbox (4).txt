@@ -1,0 +1,3496 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local ENV = (getgenv and getgenv()) or _G
+
+local PRESETS = {
+	fast = {
+		label = "Nhanh",
+		QUICK = 0.08,
+		BUDGET = { open = 1.0, mid = 2.0, late = 3.0 },
+		PHASE = {
+			open = { { 99, 0.015 }, { 10, 0.06 }, { 4, 0.18 }, { 2, 0.35 } },
+			mid = { { 99, 0.02 }, { 10, 0.09 }, { 5, 0.28 }, { 3, 0.55 } },
+			late = { { 99, 0.025 }, { 12, 0.12 }, { 5, 0.4 }, { 3, 0.8 } },
+		},
+		MINI_DEPTH = 8,
+		MINI_TIME = 0.18,
+		FORESEE_REPLIES = 5,
+		LOOK_PLIES = 8,
+		LOOK_TIME = 0.08,
+	},
+	balanced = {
+		label = "Cân bằng",
+		QUICK = 0.14,
+		BUDGET = { open = 2.5, mid = 5.0, late = 8.0 },
+		PHASE = {
+			open = { { 99, 0.02 }, { 12, 0.10 }, { 5, 0.35 }, { 3, 0.7 } },
+			mid = { { 99, 0.03 }, { 14, 0.16 }, { 6, 0.55 }, { 3, 1.1 }, { 2, 2.0 } },
+			late = { { 99, 0.04 }, { 16, 0.22 }, { 7, 0.8 }, { 3, 1.6 }, { 2, 2.6 } },
+		},
+		MINI_DEPTH = 10,
+		MINI_TIME = 0.35,
+		FORESEE_REPLIES = 8,
+		LOOK_PLIES = 14,
+		LOOK_TIME = 0.14,
+	},
+	strong = {
+		label = "Mạnh",
+		QUICK = 0.18,
+		BUDGET = { open = 3.5, mid = 7.5, late = 12.0 },
+		PHASE = {
+			open = { { 99, 0.025 }, { 14, 0.14 }, { 6, 0.5 }, { 3, 1.0 } },
+			mid = { { 99, 0.035 }, { 16, 0.22 }, { 7, 0.8 }, { 4, 1.6 }, { 2, 2.8 } },
+			late = { { 99, 0.05 }, { 18, 0.30 }, { 8, 1.1 }, { 4, 2.2 }, { 2, 3.6 } },
+		},
+		MINI_DEPTH = 12,
+		MINI_TIME = 0.55,
+		FORESEE_REPLIES = 10,
+		LOOK_PLIES = 16,
+		LOOK_TIME = 0.18,
+	},
+	pro = {
+		label = "Siêu sâu",
+		QUICK = 0.22,
+		BUDGET = { open = 5.0, mid = 11.0, late = 18.0 },
+		PHASE = {
+			open = { { 99, 0.03 }, { 16, 0.18 }, { 7, 0.65 }, { 4, 1.4 } },
+			mid = { { 99, 0.045 }, { 18, 0.30 }, { 8, 1.1 }, { 4, 2.2 }, { 2, 4.0 } },
+			late = { { 99, 0.06 }, { 20, 0.40 }, { 10, 1.5 }, { 5, 3.0 }, { 2, 5.2 } },
+		},
+		MINI_DEPTH = 14,
+		MINI_TIME = 0.85,
+		FORESEE_REPLIES = 12,
+		LOOK_PLIES = 18,
+		LOOK_TIME = 0.22,
+	},
+}
+
+local CFG = {
+	ENABLED = true,
+	PRESET = "balanced",
+	MULTI_ARROWS = 2,
+	SHOW_THREAT = true,
+	SHOW_HANGING = true,
+	BOOK_ENABLED = true,
+	AUTO_HIDE_IDLE = false,
+	QUICK = 0.14,
+	ROUNDS = { { 99, 0.015 }, { 12, 0.12 }, { 5, 0.7 }, { 3, 1.2 } },
+	PHASE = PRESETS.balanced.PHASE,
+	BUDGET = PRESETS.balanced.BUDGET,
+	DEPTH = 40,
+	LOOK = true,
+	LOOK_PLIES = 14,
+	LOOK_TIME = 0.14,
+	GREAT_GAP = 180,
+	BRILLIANT_GAP = 25,
+	WINNING = 400,
+	LOSING = -150,
+	SAC = 2,
+	PRUNE = 250,
+	SAC_PENALTY = 70,
+	HANG_PENALTY = 140,
+	VERIFY = 4,
+	VERIFY_TIME = 0.9,
+	SLICE = 0.05,
+	POLL = 0.05,
+	STABLE = 2,
+	SWITCH_MARGIN = 30,
+	SOLVE_PIECES = 7,
+	SOLVE_BUDGET = 25,
+	SOLVE_ROUNDS = { { 99, 0.05 }, { 99, 0.4 }, { 12, 1.5 }, { 6, 4 }, { 3, 8 }, { 2, 14 } },
+	FORESEE = true,
+	FORESEE_N = 3,
+	FORESEE_REPLIES = 8,
+	FORESEE_TIME = 0.02,
+	FORESEE_TOL = 60,
+	FORESEE_CAP = 200,
+	CLOSE = 60,
+	DECISIVE = 320,
+	PRIOR_W = 3,
+	PRIOR_CAP = 30,
+	PONDER = true,
+	MINI = true,
+	MINI_N = 3,
+	MINI_DEPTH = 10,
+	MINI_TIME = 0.35,
+	MINI_TOL = 200,
+	MINI_CAP = 250,
+	OPENING_PLY = 16,
+	OPENING_BOOK_DEPTH = 30,
+	SHOW_SINGLE = true,
+}
+
+local function applyPreset(name)
+	local p = PRESETS[name]
+	if not p then return end
+	CFG.PRESET = name
+	CFG.QUICK = p.QUICK
+	CFG.BUDGET = p.BUDGET
+	CFG.PHASE = p.PHASE
+	CFG.MINI_DEPTH = p.MINI_DEPTH
+	CFG.MINI_TIME = p.MINI_TIME
+	CFG.FORESEE_REPLIES = p.FORESEE_REPLIES
+	CFG.LOOK_PLIES = p.LOOK_PLIES
+	CFG.LOOK_TIME = p.LOOK_TIME
+end
+
+local VAL = { [0] = 0, 1, 3, 3, 5, 9, 0 }
+local SEEV = { [0] = 0, 1, 3, 3, 5, 9, 100 }
+local PROMO, NONE = { 5, 4, 3, 2 }, { false }
+local PROMO_LETTER = { [5] = "Q", [4] = "R", [3] = "B", [2] = "N" }
+local PROMO_SHOW = { [4] = "R", [3] = "B", [2] = "N" }
+local PIECE_SAN = { [1] = "", [2] = "N", [3] = "B", [4] = "R", [5] = "Q", [6] = "K" }
+local PIECE_VI = { [1] = "Tốt", [2] = "Mã", [3] = "Tượng", [4] = "Xe", [5] = "Hậu", [6] = "Vua" }
+local FILES = "abcdefgh"
+local STALE = {}
+
+local COLORS = {
+	best = { Color3.fromRGB(129, 182, 76), "1", 0.20 },
+	great = { Color3.fromRGB(92, 139, 176), "!", 0.18 },
+	brilliant = { Color3.fromRGB(27, 172, 166), "!!", 0.15 },
+	book = { Color3.fromRGB(213, 164, 125), "B", 0.22 },
+	alt2 = { Color3.fromRGB(115, 168, 224), "2", 0.52 },
+	alt3 = { Color3.fromRGB(168, 174, 192), "3", 0.65 },
+	threat = { Color3.fromRGB(224, 72, 68), "x", 0.25 },
+	preview = { Color3.fromRGB(245, 184, 65), "*", 0.15 },
+}
+
+if ENV.__ChessHelperStop then pcall(ENV.__ChessHelperStop) end
+
+local lp = Players.LocalPlayer
+local STATE = {
+	alive = true,
+	layer = nil,
+	folder = nil,
+	gui = nil,
+	conns = {},
+	reanalyze = false,
+	lastState = nil,
+	lastArrows = nil,
+	previewMove = nil,
+	prevEvalForOpp = nil,
+	lastGameId = nil,
+	lastOppReview = nil,
+}
+
+local function trackConn(c)
+	STATE.conns[#STATE.conns + 1] = c
+	return c
+end
+
+ENV.__ChessHelperStop = function()
+	STATE.alive = false
+	for _, c in ipairs(STATE.conns) do pcall(function() c:Disconnect() end) end
+	STATE.conns = {}
+	if STATE.layer then pcall(function() STATE.layer:Destroy() end) STATE.layer = nil end
+	if STATE.folder then pcall(function() STATE.folder:Destroy() end) STATE.folder = nil end
+	if STATE.gui then pcall(function() STATE.gui:Destroy() end) STATE.gui = nil end
+end
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+local function tween(obj, info, props)
+	local ok, t = pcall(function() return TS:Create(obj, info, props) end)
+	if ok and t then t:Play() end
+	return t
+end
+
+-- ============================================================================
+-- CHESS CORE & TACTICAL HELPERS
+-- ============================================================================
+local CHESS = {}
+do
+	local KN = { { 1, 2 }, { 2, 1 }, { -1, 2 }, { -2, 1 }, { 1, -2 }, { 2, -1 }, { -1, -2 }, { -2, -1 } }
+	local KG = { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+	local CENTER = { [28] = true, [29] = true, [36] = true, [37] = true }
+	local EXT = {
+		[19] = true, [20] = true, [21] = true, [22] = true,
+		[27] = true, [30] = true, [35] = true, [38] = true,
+		[43] = true, [44] = true, [45] = true, [46] = true,
+	}
+	local KNIGHT_GOOD = {
+		[18] = 4, [19] = 3, [20] = 3, [21] = 4,
+		[26] = 3, [27] = 5, [28] = 5, [29] = 5,
+		[30] = 5, [31] = 5, [34] = 3, [35] = 5,
+		[36] = 5, [37] = 5, [38] = 5, [39] = 5,
+		[42] = 3, [43] = 4, [44] = 4, [45] = 3,
+	}
+	local BISHOP_GOOD = {
+		[19] = 3, [22] = 3, [27] = 4, [28] = 4, [29] = 4, [30] = 4,
+		[35] = 4, [36] = 4, [37] = 4, [38] = 4, [43] = 3, [46] = 3,
+	}
+
+	CHESS.KN = KN
+	CHESS.KG = KG
+
+	function CHESS.onBoard(x, y)
+		return x >= 0 and x <= 7 and y >= 0 and y <= 7
+	end
+
+	function CHESS.sqName(i)
+		local x = (i - 1) % 8
+		return FILES:sub(x + 1, x + 1) .. ((i - 1) // 8 + 1)
+	end
+
+	function CHESS.mirror(sq, side)
+		if side > 0 then return sq end
+		local x, y = (sq - 1) % 8, (sq - 1) // 8
+		return (7 - y) * 8 + x + 1
+	end
+
+	function CHESS.inferCastle(b)
+		local c = 0
+		if b[5] == 6 then
+			if b[8] == 4 then c = c + 1 end
+			if b[1] == 4 then c = c + 2 end
+		end
+		if b[61] == -6 then
+			if b[64] == -4 then c = c + 4 end
+			if b[57] == -4 then c = c + 8 end
+		end
+		return c
+	end
+
+	function CHESS.inferEP(s)
+		local l = s.last
+		if l and l.from and l.to and math.abs(l.to - l.from) == 16 and math.abs(s.board[l.to] or 0) == 1 then
+			return (l.from + l.to) // 2
+		end
+	end
+
+	function CHESS.after(b, f, t, promo)
+		local n = table.clone(b)
+		local p = n[f]
+		if not p or p == 0 then return n end
+		local sign = p > 0 and 1 or -1
+		local kind = math.abs(p)
+		if kind == 6 and math.abs(t - f) == 2 then
+			local rf, rt = t > f and f + 3 or f - 4, t > f and f + 1 or f - 1
+			n[rt], n[rf] = n[rf], 0
+		elseif kind == 1 and (t - f) % 8 ~= 0 and (n[t] or 0) == 0 then
+			n[t - 8 * sign] = 0
+		end
+		n[t], n[f] = p, 0
+		if kind == 1 and (t > 56 or t < 9) then n[t] = (promo or 5) * sign end
+		return n
+	end
+
+	function CHESS.sameBoard(a, b)
+		for i = 1, 64 do
+			if (a[i] or 0) ~= (b[i] or 0) then return false end
+		end
+		return true
+	end
+
+	function CHESS.leastAttacker(b, sq, side)
+		local x, y = (sq - 1) % 8, (sq - 1) // 8
+		local py = y - side
+		if py >= 0 and py <= 7 then
+			for dx = -1, 1, 2 do
+				local px = x + dx
+				if px >= 0 and px <= 7 and b[py * 8 + px + 1] == side then return py * 8 + px + 1 end
+			end
+		end
+		for _, d in ipairs(KN) do
+			local nx, ny = x + d[1], y + d[2]
+			if CHESS.onBoard(nx, ny) and b[ny * 8 + nx + 1] == 2 * side then return ny * 8 + nx + 1 end
+		end
+		local bestSq, bestV
+		for i = 1, 8 do
+			local d = KG[i]
+			local diag = i <= 4
+			local nx, ny = x + d[1], y + d[2]
+			while CHESS.onBoard(nx, ny) do
+				local q = ny * 8 + nx + 1
+				local pc = b[q] or 0
+				if pc ~= 0 then
+					if pc * side > 0 then
+						local k = math.abs(pc)
+						if (diag and (k == 3 or k == 5)) or ((not diag) and (k == 4 or k == 5)) then
+							if not bestV or SEEV[k] < bestV then bestSq, bestV = q, SEEV[k] end
+						end
+					end
+					break
+				end
+				nx, ny = nx + d[1], ny + d[2]
+			end
+		end
+		if bestSq then return bestSq end
+		for _, d in ipairs(KG) do
+			local nx, ny = x + d[1], y + d[2]
+			if CHESS.onBoard(nx, ny) and (b[ny * 8 + nx + 1] or 0) == 6 * side then return ny * 8 + nx + 1 end
+		end
+		return nil
+	end
+
+	function CHESS.see(b, from, to)
+		local n = table.clone(b)
+		local mover = n[from]
+		if not mover or mover == 0 then return 0 end
+		local side = mover > 0 and 1 or -1
+		local gain = { SEEV[math.abs(n[to] or 0)] }
+		local d = 1
+		local pieceVal = SEEV[math.abs(mover)]
+		n[from] = 0
+		n[to] = mover
+		local turn = -side
+		while true do
+			local a = CHESS.leastAttacker(n, to, turn)
+			if not a then break end
+			d = d + 1
+			gain[d] = pieceVal - gain[d - 1]
+			if math.max(-gain[d - 1], gain[d]) < 0 then
+				d = d - 1
+				break
+			end
+			pieceVal = SEEV[math.abs(n[a])]
+			n[to] = n[a]
+			n[a] = 0
+			turn = -turn
+		end
+		while d > 1 do
+			d = d - 1
+			gain[d] = -math.max(-gain[d], gain[d + 1])
+		end
+		return gain[1]
+	end
+
+	function CHESS.exchangeAt(b, sq, side)
+		local a = CHESS.leastAttacker(b, sq, side)
+		if not a then return 0 end
+		return CHESS.see(b, a, sq)
+	end
+
+	function CHESS.hangLoad(b, side)
+		local total = 0
+		for sq = 1, 64 do
+			local pc = b[sq] or 0
+			if pc * side > 0 and math.abs(pc) ~= 6 then
+				local e = CHESS.exchangeAt(b, sq, -side)
+				if e > 0 then total = total + math.min(e, 9) end
+			end
+		end
+		return total
+	end
+
+	function CHESS.findHanging(b, side)
+		local out = {}
+		for sq = 1, 64 do
+			local pc = b[sq] or 0
+			if pc * side > 0 and math.abs(pc) ~= 6 then
+				local e = CHESS.exchangeAt(b, sq, -side)
+				if e >= 1 then
+					out[#out + 1] = { sq = sq, kind = math.abs(pc), loss = e }
+				end
+			end
+		end
+		table.sort(out, function(a, c) return a.loss > c.loss end)
+		return out
+	end
+
+	function CHESS.isPassed(b, sq, side)
+		local x, y = (sq - 1) % 8, (sq - 1) // 8
+		for dx = -1, 1 do
+			local fx = x + dx
+			if fx >= 0 and fx <= 7 then
+				local yy = y + side
+				while yy >= 0 and yy <= 7 do
+					if (b[yy * 8 + fx + 1] or 0) == -side then return false end
+					yy = yy + side
+				end
+			end
+		end
+		return true
+	end
+
+	function CHESS.kingSquare(b, side)
+		for i = 1, 64 do
+			if (b[i] or 0) == 6 * side then return i end
+		end
+		return nil
+	end
+
+	function CHESS.kingCentral(sq)
+		local x, y = (sq - 1) % 8, (sq - 1) // 8
+		return 3.5 - math.max(math.abs(x - 3.5), math.abs(y - 3.5))
+	end
+
+	function CHESS.reach(b, from)
+		local pc = b[from] or 0
+		local side = pc > 0 and 1 or -1
+		local kind = math.abs(pc)
+		local x, y = (from - 1) % 8, (from - 1) // 8
+		local out = {}
+		if kind == 1 then
+			local ny = y + side
+			if ny >= 0 and ny <= 7 then
+				if (b[ny * 8 + x + 1] or 0) == 0 then
+					out[#out + 1] = ny * 8 + x + 1
+					local n2 = y + 2 * side
+					if y == (side > 0 and 1 or 6) and (b[n2 * 8 + x + 1] or 0) == 0 then
+						out[#out + 1] = n2 * 8 + x + 1
+					end
+				end
+				for dx = -1, 1, 2 do
+					local nx = x + dx
+					if nx >= 0 and nx <= 7 then out[#out + 1] = ny * 8 + nx + 1 end
+				end
+			end
+		elseif kind == 2 then
+			for _, d in ipairs(KN) do
+				local nx, ny = x + d[1], y + d[2]
+				if CHESS.onBoard(nx, ny) then out[#out + 1] = ny * 8 + nx + 1 end
+			end
+		elseif kind == 6 then
+			for _, d in ipairs(KG) do
+				local nx, ny = x + d[1], y + d[2]
+				if CHESS.onBoard(nx, ny) then out[#out + 1] = ny * 8 + nx + 1 end
+			end
+			if x + 2 <= 7 then out[#out + 1] = y * 8 + x + 3 end
+			if x - 2 >= 0 then out[#out + 1] = y * 8 + x - 1 end
+		else
+			for i = 1, 8 do
+				local diag = i <= 4
+				if kind == 5 or (kind == 3 and diag) or (kind == 4 and not diag) then
+					local d = KG[i]
+					local nx, ny = x + d[1], y + d[2]
+					while CHESS.onBoard(nx, ny) do
+						local q = ny * 8 + nx + 1
+						out[#out + 1] = q
+						if (b[q] or 0) ~= 0 then break end
+						nx, ny = nx + d[1], ny + d[2]
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	function CHESS.attacksFrom(b, sq)
+		local pc = b[sq] or 0
+		if pc == 0 then return {} end
+		local side = pc > 0 and 1 or -1
+		local kind = math.abs(pc)
+		local x, y = (sq - 1) % 8, (sq - 1) // 8
+		local out = {}
+		if kind == 1 then
+			local ny = y + side
+			if ny >= 0 and ny <= 7 then
+				for dx = -1, 1, 2 do
+					local nx = x + dx
+					if nx >= 0 and nx <= 7 then out[#out + 1] = ny * 8 + nx + 1 end
+				end
+			end
+		elseif kind == 2 then
+			for _, d in ipairs(KN) do
+				local nx, ny = x + d[1], y + d[2]
+				if CHESS.onBoard(nx, ny) then out[#out + 1] = ny * 8 + nx + 1 end
+			end
+		elseif kind == 6 then
+			for _, d in ipairs(KG) do
+				local nx, ny = x + d[1], y + d[2]
+				if CHESS.onBoard(nx, ny) then out[#out + 1] = ny * 8 + nx + 1 end
+			end
+		else
+			for i = 1, 8 do
+				local diag = i <= 4
+				if kind == 5 or (kind == 3 and diag) or (kind == 4 and not diag) then
+					local d = KG[i]
+					local nx, ny = x + d[1], y + d[2]
+					while CHESS.onBoard(nx, ny) do
+						local q = ny * 8 + nx + 1
+						out[#out + 1] = q
+						if (b[q] or 0) ~= 0 then break end
+						nx, ny = nx + d[1], ny + d[2]
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	function CHESS.detectFork(b, turn, f, t, p)
+		local nb = CHESS.after(b, f, t, p)
+		if CHESS.see(b, f, t) < 0 then return false end
+		local myKind = math.abs(nb[t] or 0)
+		local myVal = VAL[myKind] or 0
+		local targets = 0
+		for _, q in ipairs(CHESS.attacksFrom(nb, t)) do
+			local ep = nb[q] or 0
+			if ep * turn < 0 then
+				local ek = math.abs(ep)
+				if ek == 6 or VAL[ek] > myVal or (VAL[ek] >= 3 and CHESS.exchangeAt(nb, q, turn) > 0) then
+					targets = targets + 1
+				end
+			end
+		end
+		return targets >= 2
+	end
+
+	function CHESS.phaseOf(b, ply)
+		local m = 0
+		for i = 1, 64 do
+			local k = math.abs(b[i] or 0)
+			if k >= 2 and k <= 5 then m = m + VAL[k] end
+		end
+		if m <= 26 then return "late" end
+		if ply < CFG.OPENING_PLY and m >= 50 then return "open" end
+		return "mid"
+	end
+
+	function CHESS.materialDiff(b, side)
+		local diff = 0
+		for i = 1, 64 do
+			local pc = b[i] or 0
+			if pc ~= 0 then
+				local s = pc > 0 and 1 or -1
+				diff = diff + s * VAL[math.abs(pc)]
+			end
+		end
+		return diff * side
+	end
+
+	function CHESS.formatSAN(b, f, t, p, isMate)
+		local pc = b[f] or 0
+		if pc == 0 then return CHESS.sqName(f) .. CHESS.sqName(t) end
+		local side = pc > 0 and 1 or -1
+		local kind = math.abs(pc)
+		local tgt = b[t] or 0
+		local cap = tgt * side < 0 or (kind == 1 and (t - f) % 8 ~= 0 and tgt == 0)
+		local s
+		if kind == 6 and math.abs(t - f) == 2 then
+			s = t > f and "O-O" or "O-O-O"
+		elseif kind == 1 then
+			local fx = (f - 1) % 8
+			s = (cap and (FILES:sub(fx + 1, fx + 1) .. "x") or "") .. CHESS.sqName(t)
+			if p and PROMO_LETTER[p] then s = s .. "=" .. PROMO_LETTER[p] end
+		else
+			s = (PIECE_SAN[kind] or "") .. (cap and "x" or "") .. CHESS.sqName(t)
+		end
+		local nb = CHESS.after(b, f, t, p)
+		local ek = CHESS.kingSquare(nb, -side)
+		if isMate then
+			s = s .. "#"
+		elseif ek and CHESS.leastAttacker(nb, ek, side) then
+			s = s .. "+"
+		end
+		return s
+	end
+
+	function CHESS.winChance(cp)
+		local clamped = math.max(-2000, math.min(2000, cp or 0))
+		return math.clamp(math.floor(50 + 50 * (2 / (1 + math.exp(-0.00368208 * clamped)) - 1) + 0.5), 1, 99)
+	end
+
+	function CHESS.formatEval(cp, mate)
+		if mate then return (mate > 0 and "M" .. mate) or ("-M" .. math.abs(mate)) end
+		if not cp then return "0.0" end
+		if cp > 29000 then return "M" .. math.max(1, math.ceil((30001 - cp) / 2)) end
+		if cp < -29000 then return "-M" .. math.max(1, math.ceil((30001 + cp) / 2)) end
+		local v = cp / 100
+		if math.abs(v) < 0.05 then return "0.0" end
+		return string.format("%+.2f", v)
+	end
+
+	function CHESS.classifyOppMove(cpGainForMe)
+		if cpGainForMe >= 260 then
+			return { text = "Blunder ??", color = Color3.fromRGB(235, 77, 75) }
+		elseif cpGainForMe >= 130 then
+			return { text = "Sai lầm ?", color = Color3.fromRGB(240, 147, 43) }
+		elseif cpGainForMe >= 65 then
+			return { text = "Hơi yếu ?!", color = Color3.fromRGB(246, 229, 141) }
+		elseif cpGainForMe <= -25 then
+			return { text = "Rất sắc !", color = Color3.fromRGB(106, 176, 76) }
+		else
+			return { text = "Chuẩn xác", color = Color3.fromRGB(149, 175, 192) }
+		end
+	end
+
+	local function squareValue(sq, kind)
+		if kind == 2 then return KNIGHT_GOOD[sq] or 0
+		elseif kind == 3 then
+			if BISHOP_GOOD[sq] then return BISHOP_GOOD[sq] end
+			if CENTER[sq] then return 3 end
+			if EXT[sq] then return 2 end
+			local f = (sq - 1) % 8
+			if f == 0 or f == 7 then return -1 end
+			return 1
+		elseif kind == 1 then
+			if CENTER[sq] then return 4 end
+			if EXT[sq] then return 2 end
+			return 0
+		elseif kind == 6 then
+			if sq == 7 or sq == 3 then return 2 end
+			return 0
+		elseif kind == 5 then
+			if CENTER[sq] then return 2 end
+			return 0
+		end
+		return 0
+	end
+
+	function CHESS.prior(b, turn, c, ply, phase)
+		local from, to = c.f, c.t
+		local kind = math.abs(b[from])
+		local tgt = b[to] or 0
+		local nb = CHESS.after(b, from, to, c.p)
+		local ex = CHESS.see(b, from, to)
+		local sc = 0
+		if tgt * turn < 0 then
+			if ex >= 0 then
+				sc = sc + ex * 1.5 + VAL[math.abs(tgt)] * 0.5
+			else
+				sc = sc + ex * 2
+			end
+		elseif ex < 0 then
+			sc = sc + ex * 2
+		end
+		sc = sc + (CHESS.hangLoad(b, turn) - CHESS.hangLoad(nb, turn)) * 2
+		local rf, rt = CHESS.mirror(from, turn), CHESS.mirror(to, turn)
+		sc = sc + squareValue(rt, kind) - squareValue(rf, kind)
+		if phase == "open" then
+			if (kind == 2 or kind == 3) and rf <= 8 then sc = sc + 3 end
+			if kind == 5 and ply < 12 then sc = sc - 4 end
+			if kind == 4 and ply < 16 then sc = sc - 2 end
+			if kind == 6 then
+				if math.abs(to - from) == 2 then sc = sc + 7 else sc = sc - 4 end
+			end
+			if kind == 1 then
+				local tx = (to - 1) % 8
+				if tx == 0 or tx == 7 then sc = sc - 2 end
+				if CENTER[rt] then sc = sc + 3 end
+			end
+		end
+		if phase ~= "open" and kind == 4 then
+			local tx = (to - 1) % 8
+			local own, opp = false, false
+			for y = 0, 7 do
+				local q = b[y * 8 + tx + 1] or 0
+				if q == turn then own = true elseif q == -turn then opp = true end
+			end
+			if not own then sc = sc + (opp and 1 or 3) end
+		end
+		if phase == "late" then
+			if kind == 6 then
+				sc = sc + (CHESS.kingCentral(to) - CHESS.kingCentral(from)) * 1.5
+			elseif kind == 1 then
+				local ty = (to - 1) // 8
+				local prog = turn > 0 and ty or 7 - ty
+				sc = sc + prog * 0.6
+				if CHESS.isPassed(nb, to, turn) then sc = sc + 2 + prog end
+			end
+		end
+		local ek = CHESS.kingSquare(nb, -turn)
+		if ek and ex >= 0 and CHESS.leastAttacker(nb, ek, turn) then sc = sc + 2 end
+		if CHESS.detectFork(b, turn, from, to, c.p) then sc = sc + 4.5 end
+		if c.p == 5 then sc = sc + 8 end
+		return sc
+	end
+
+	function CHESS.bonus(sc)
+		return math.max(-CFG.PRIOR_CAP, math.min(CFG.PRIOR_CAP, sc * CFG.PRIOR_W))
+	end
+
+	function CHESS.sacrifice(s, c)
+		local b = s.board
+		local turn = b[c.f] > 0 and 1 or -1
+		local pv = VAL[math.abs(b[c.f])]
+		if pv < 3 then return false end
+		local gain = VAL[math.abs(b[c.t] or 0)]
+		local nb = CHESS.after(b, c.f, c.t, c.p)
+		local lost = CHESS.exchangeAt(nb, c.t, -turn)
+		return lost - gain >= CFG.SAC
+	end
+end
+
+-- ============================================================================
+-- UPGRADED MINI ALPHA-BETA ENGINE (TAPERED PST + ASPIRATION + POSITIONAL EVAL)
+-- ============================================================================
+local MINI = { hook = nil }
+do
+	local bxor, lshift, rshift = bit32.bxor, bit32.lshift, bit32.rshift
+	local KN, KG = CHESS.KN, CHESS.KG
+	local onBoard, leastAttacker, isPassed = CHESS.onBoard, CHESS.leastAttacker, CHESS.isPassed
+
+	local seed = 2463534242
+	local function rnd()
+		seed = bxor(seed, lshift(seed, 13))
+		seed = bxor(seed, rshift(seed, 17))
+		seed = bxor(seed, lshift(seed, 5))
+		return seed
+	end
+	local Z = {}
+	for p = 1, 13 do
+		Z[p] = {}
+		for sq = 1, 64 do Z[p][sq] = rnd() end
+	end
+	local ZC, ZE = {}, {}
+	for i = 0, 15 do ZC[i] = rnd() end
+	for sq = 1, 64 do ZE[sq] = rnd() end
+	local ZS = rnd()
+
+	local PV_MG = { 95, 320, 335, 500, 920, 0 }
+	local PV_EG = { 108, 305, 330, 525, 950, 0 }
+	local PHASE_W = { 0, 1, 1, 2, 4, 0 }
+
+	-- Piece-Square Tables (Rank 1 -> Rank 8 for White, index 1..64)
+	local PST_P_MG = {
+		 0,  0,  0,  0,  0,  0,  0,  0,
+		 5, 10, 10,-20,-20, 10, 10,  5,
+		 5, -5,-10,  0,  0,-10, -5,  5,
+		 0,  0,  0, 22, 22,  0,  0,  0,
+		 5,  5, 10, 27, 27, 10,  5,  5,
+		10, 10, 20, 32, 32, 20, 10, 10,
+		50, 50, 50, 55, 55, 50, 50, 50,
+		 0,  0,  0,  0,  0,  0,  0,  0,
+	}
+	local PST_P_EG = {
+		 0,  0,  0,  0,  0,  0,  0,  0,
+		 5,  5,  5,  5,  5,  5,  5,  5,
+		 8,  8,  8,  8,  8,  8,  8,  8,
+		15, 15, 15, 15, 15, 15, 15, 15,
+		28, 28, 28, 28, 28, 28, 28, 28,
+		48, 48, 48, 48, 48, 48, 48, 48,
+		82, 82, 82, 82, 82, 82, 82, 82,
+		 0,  0,  0,  0,  0,  0,  0,  0,
+	}
+	local PST_N = {
+		-45,-35,-25,-25,-25,-25,-35,-45,
+		-35,-15,  0,  4,  4,  0,-15,-35,
+		-25,  4, 12, 16, 16, 12,  4,-25,
+		-25,  2, 16, 22, 22, 16,  2,-25,
+		-25,  4, 16, 22, 22, 16,  4,-25,
+		-25,  2, 12, 16, 16, 12,  2,-25,
+		-35,-15,  0,  2,  2,  0,-15,-35,
+		-45,-35,-25,-25,-25,-25,-35,-45,
+	}
+	local PST_B = {
+		-20,-10,-10,-10,-10,-10,-10,-20,
+		-10,  5,  0,  0,  0,  0,  5,-10,
+		-10, 10, 10, 12, 12, 10, 10,-10,
+		-10,  2, 12, 14, 14, 12,  2,-10,
+		-10,  5,  8, 14, 14,  8,  5,-10,
+		-10,  2,  8, 10, 10,  8,  2,-10,
+		-10,  0,  0,  0,  0,  0,  0,-10,
+		-20,-10,-10,-10,-10,-10,-10,-20,
+	}
+	local PST_R = {
+		  0,  0,  2,  6,  6,  2,  0,  0,
+		 -5,  0,  0,  0,  0,  0,  0, -5,
+		 -5,  0,  0,  0,  0,  0,  0, -5,
+		 -5,  0,  0,  0,  0,  0,  0, -5,
+		 -5,  0,  0,  0,  0,  0,  0, -5,
+		 -5,  0,  0,  0,  0,  0,  0, -5,
+		  8, 14, 14, 14, 14, 14, 14,  8,
+		  0,  0,  2,  4,  4,  2,  0,  0,
+	}
+	local PST_Q = {
+		-20,-10,-10, -5, -5,-10,-10,-20,
+		-10,  0,  4,  0,  0,  0,  0,-10,
+		-10,  4,  6,  6,  6,  6,  0,-10,
+		 -5,  0,  6,  8,  8,  6,  0, -5,
+		  0,  0,  6,  8,  8,  6,  0, -5,
+		-10,  0,  6,  6,  6,  6,  0,-10,
+		-10,  0,  0,  0,  0,  0,  0,-10,
+		-20,-10,-10, -5, -5,-10,-10,-20,
+	}
+	local PST_K_MG = {
+		 22, 32, 12,  0,  0, 10, 32, 22,
+		 20, 20,  0,  0,  0,  0, 20, 20,
+		-10,-20,-20,-20,-20,-20,-20,-10,
+		-20,-30,-30,-40,-40,-30,-30,-20,
+		-30,-40,-40,-50,-50,-40,-40,-30,
+		-30,-40,-40,-50,-50,-40,-40,-30,
+		-30,-40,-40,-50,-50,-40,-40,-30,
+		-30,-40,-40,-50,-50,-40,-40,-30,
+	}
+	local PST_K_EG = {
+		-40,-30,-25,-20,-20,-25,-30,-40,
+		-25,-15, -5,  0,  0, -5,-15,-25,
+		-20, -5, 14, 20, 20, 14, -5,-20,
+		-18,  0, 20, 28, 28, 20,  0,-18,
+		-18,  0, 20, 28, 28, 20,  0,-18,
+		-20, -5, 14, 20, 20, 14, -5,-20,
+		-25,-15, -5,  0,  0, -5,-15,-25,
+		-40,-30,-25,-20,-20,-25,-30,-40,
+	}
+
+	local MATE = 30000
+	local nodes, abort, deadline = 0, false, 0
+	local tt, ttN, killers, hist = {}, 0, {}, {}
+
+	local function newPos(board, turn, castle, ep)
+		local pos = { b = {}, turn = turn, castle = castle or 0, ep = ep, stack = {}, k = {}, h = 0, path = {} }
+		for i = 1, 64 do
+			local pc = board[i] or 0
+			pos.b[i] = pc
+			if pc ~= 0 then
+				pos.h = bxor(pos.h, Z[pc + 7][i])
+				if math.abs(pc) == 6 then pos.k[pc > 0 and 1 or -1] = i end
+			end
+		end
+		if turn < 0 then pos.h = bxor(pos.h, ZS) end
+		pos.h = bxor(pos.h, ZC[pos.castle])
+		if ep then pos.h = bxor(pos.h, ZE[ep]) end
+		return pos
+	end
+
+	local function clr(c, bv)
+		if (c // bv) % 2 == 1 then return c - bv end
+		return c
+	end
+
+	local function inCheck(pos, side)
+		local ks = pos.k[side]
+		return ks ~= nil and leastAttacker(pos.b, ks, -side) ~= nil
+	end
+
+	local function makeMove(pos, m)
+		local b = pos.b
+		local f, t = m.f, m.t
+		local pc = b[f]
+		local side = pc > 0 and 1 or -1
+		local kind = pc * side
+		local u = { m = m, moved = pc, cap = b[t], castle = pos.castle, ep = pos.ep, h = pos.h }
+		local h = pos.h
+		h = bxor(h, Z[pc + 7][f])
+		if pos.ep then h = bxor(h, ZE[pos.ep]) end
+		h = bxor(h, ZC[pos.castle])
+		if kind == 1 and t == pos.ep and b[t] == 0 and (t - f) % 8 ~= 0 then
+			local es = t - 8 * side
+			u.epsq, u.epcap = es, b[es]
+			h = bxor(h, Z[b[es] + 7][es])
+			b[es] = 0
+		elseif kind == 6 and (t - f == 2 or f - t == 2) then
+			local rf, rt = t > f and f + 3 or f - 4, t > f and f + 1 or f - 1
+			local rk = b[rf]
+			h = bxor(bxor(h, Z[rk + 7][rf]), Z[rk + 7][rt])
+			b[rt], b[rf] = rk, 0
+			u.rf, u.rt = rf, rt
+		end
+		if u.cap ~= 0 then h = bxor(h, Z[u.cap + 7][t]) end
+		local np = pc
+		if kind == 1 and (t > 56 or t < 9) then np = (m.p or 5) * side end
+		b[t], b[f] = np, 0
+		h = bxor(h, Z[np + 7][t])
+		local c = pos.castle
+		if kind == 6 then
+			c = clr(c, side > 0 and 1 or 4)
+			c = clr(c, side > 0 and 2 or 8)
+			pos.k[side] = t
+		end
+		if f == 8 or t == 8 then c = clr(c, 1) end
+		if f == 1 or t == 1 then c = clr(c, 2) end
+		if f == 64 or t == 64 then c = clr(c, 4) end
+		if f == 57 or t == 57 then c = clr(c, 8) end
+		pos.castle = c
+		h = bxor(h, ZC[c])
+		if kind == 1 and (t - f == 16 or f - t == 16) then pos.ep = (f + t) // 2 else pos.ep = nil end
+		if pos.ep then h = bxor(h, ZE[pos.ep]) end
+		pos.turn = -pos.turn
+		h = bxor(h, ZS)
+		pos.h = h
+		pos.stack[#pos.stack + 1] = u
+	end
+
+	local function unmakeMove(pos)
+		local st = pos.stack
+		local u = st[#st]
+		st[#st] = nil
+		local b = pos.b
+		local f, t = u.m.f, u.m.t
+		b[f] = u.moved
+		b[t] = u.cap
+		if u.epsq then b[u.epsq] = u.epcap end
+		if u.rf then
+			b[u.rf] = b[u.rt]
+			b[u.rt] = 0
+		end
+		if math.abs(u.moved) == 6 then pos.k[u.moved > 0 and 1 or -1] = f end
+		pos.castle, pos.ep, pos.h = u.castle, u.ep, u.h
+		pos.turn = -pos.turn
+	end
+
+	local function gen(pos, caps)
+		local b, side, out = pos.b, pos.turn, {}
+		local n = 0
+		local function add(f, t, p)
+			n = n + 1
+			out[n] = { f = f, t = t, p = p }
+		end
+		local promoRank = side > 0 and 7 or 0
+		local startRank = side > 0 and 1 or 6
+		for f = 1, 64 do
+			local pc = b[f]
+			if pc * side > 0 then
+				local kind = pc * side
+				local x, y = (f - 1) % 8, (f - 1) // 8
+				if kind == 1 then
+					local ny = y + side
+					if ny >= 0 and ny <= 7 then
+						local t = ny * 8 + x + 1
+						if b[t] == 0 then
+							if ny == promoRank then
+								add(f, t, 5)
+								if not caps then add(f, t, 4) add(f, t, 3) add(f, t, 2) end
+							elseif not caps then
+								add(f, t)
+								if y == startRank then
+									local t2 = (y + 2 * side) * 8 + x + 1
+									if b[t2] == 0 then add(f, t2) end
+								end
+							end
+						end
+						for dx = -1, 1, 2 do
+							local nx = x + dx
+							if nx >= 0 and nx <= 7 then
+								local tt2 = ny * 8 + nx + 1
+								local tp = b[tt2]
+								if tp * side < 0 or (tt2 == pos.ep and tp == 0) then
+									if ny == promoRank then
+										add(f, tt2, 5)
+										if not caps then add(f, tt2, 4) add(f, tt2, 3) add(f, tt2, 2) end
+									else
+										add(f, tt2)
+									end
+								end
+							end
+						end
+					end
+				elseif kind == 2 or kind == 6 then
+					local ds = kind == 2 and KN or KG
+					for _, d in ipairs(ds) do
+						local nx, ny = x + d[1], y + d[2]
+						if onBoard(nx, ny) then
+							local t = ny * 8 + nx + 1
+							local tp = b[t]
+							if tp * side < 0 or (tp == 0 and not caps) then add(f, t) end
+						end
+					end
+					if kind == 6 and not caps and f == (side > 0 and 5 or 61) and not leastAttacker(b, f, -side) then
+						local c = pos.castle
+						local ks = side > 0 and 1 or 4
+						local qs = side > 0 and 2 or 8
+						if (c // ks) % 2 == 1 and b[f + 1] == 0 and b[f + 2] == 0 and b[f + 3] == 4 * side
+							and not leastAttacker(b, f + 1, -side) and not leastAttacker(b, f + 2, -side) then
+							add(f, f + 2)
+						end
+						if (c // qs) % 2 == 1 and b[f - 1] == 0 and b[f - 2] == 0 and b[f - 3] == 0 and b[f - 4] == 4 * side
+							and not leastAttacker(b, f - 1, -side) and not leastAttacker(b, f - 2, -side) then
+							add(f, f - 2)
+						end
+					end
+				else
+					for i = 1, 8 do
+						local diag = i <= 4
+						if kind == 5 or (kind == 3 and diag) or (kind == 4 and not diag) then
+							local d = KG[i]
+							local nx, ny = x + d[1], y + d[2]
+							while onBoard(nx, ny) do
+								local t = ny * 8 + nx + 1
+								local tp = b[t]
+								if tp == 0 then
+									if not caps then add(f, t) end
+								else
+									if tp * side < 0 then add(f, t) end
+									break
+								end
+								nx, ny = nx + d[1], ny + d[2]
+							end
+						end
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	local function order(pos, moves, ttm, ply)
+		local b, side = pos.b, pos.turn
+		local kt = killers[ply]
+		local k1, k2 = kt and kt[1], kt and kt[2]
+		local hoff = side > 0 and 0 or 4096
+		for i = 1, #moves do
+			local m = moves[i]
+			local pc = b[m.f]
+			local vic = b[m.t]
+			local vv = 0
+			if vic ~= 0 then
+				vv = PV_MG[vic > 0 and vic or -vic]
+			elseif pc == side and m.t == pos.ep and (m.t - m.f) % 8 ~= 0 then
+				vv = 100
+			end
+			local s
+			if ttm and m.f == ttm.f and m.t == ttm.t and m.p == ttm.p then
+				s = 2000000
+			elseif vv > 0 or m.p then
+				s = 1000000 + vv * 10 - (pc > 0 and pc or -pc) + (m.p == 5 and 8000 or 0)
+			elseif k1 and m.f == k1.f and m.t == k1.t then
+				s = 900000
+			elseif k2 and m.f == k2.f and m.t == k2.t then
+				s = 800000
+			else
+				s = hist[hoff + (m.f - 1) * 64 + m.t] or 0
+			end
+			m.s, m.vv = s, vv
+		end
+		table.sort(moves, function(a, c) return a.s > c.s end)
+	end
+
+	local function evaluate(pos)
+		local b = pos.b
+		local phase, mg, eg = 0, 0, 0
+		local wb, bb = 0, 0
+		local wpFile = { 0, 0, 0, 0, 0, 0, 0, 0 }
+		local bpFile = { 0, 0, 0, 0, 0, 0, 0, 0 }
+		local wMinors, bMinors, pawns, rooksQ = 0, 0, 0, 0
+
+		for i = 1, 64 do
+			local pc = b[i]
+			if pc ~= 0 then
+				local sg = pc > 0 and 1 or -1
+				local k = pc * sg
+				local sq = sg > 0 and i or ((7 - (i - 1) // 8) * 8 + (i - 1) % 8 + 1)
+				phase = phase + PHASE_W[k]
+				local m = PV_MG[k]
+				local e = PV_EG[k]
+				if k == 1 then
+					pawns = pawns + 1
+					local fx = (i - 1) % 8 + 1
+					if sg > 0 then wpFile[fx] = wpFile[fx] + 1 else bpFile[fx] = bpFile[fx] + 1 end
+					m = m + PST_P_MG[sq]
+					e = e + PST_P_EG[sq]
+					if isPassed(b, i, sg) then
+						local prog = sg > 0 and ((i - 1) // 8) or (7 - (i - 1) // 8)
+						m = m + prog * 6
+						e = e + prog * prog * 4
+					end
+				elseif k == 2 then
+					if sg > 0 then wMinors = wMinors + 1 else bMinors = bMinors + 1 end
+					local pv = PST_N[sq]
+					m, e = m + pv, e + pv
+				elseif k == 3 then
+					if sg > 0 then wb = wb + 1 wMinors = wMinors + 1 else bb = bb + 1 bMinors = bMinors + 1 end
+					local pv = PST_B[sq]
+					m, e = m + pv, e + pv
+				elseif k == 4 then
+					rooksQ = rooksQ + 1
+					local pv = PST_R[sq]
+					m, e = m + pv, e + pv
+					local y = (i - 1) // 8
+					if (sg > 0 and y == 6) or (sg < 0 and y == 1) then
+						m, e = m + 18, e + 26
+					end
+				elseif k == 5 then
+					rooksQ = rooksQ + 1
+					local pv = PST_Q[sq]
+					m, e = m + pv, e + pv
+				elseif k == 6 then
+					m = m + PST_K_MG[sq]
+					e = e + PST_K_EG[sq]
+				end
+				mg = mg + sg * m
+				eg = eg + sg * e
+			end
+		end
+
+		-- Insufficient material draw
+		if pawns == 0 and rooksQ == 0 and wMinors <= 1 and bMinors <= 1 then
+			return 0
+		end
+
+		-- Bishop pair bonus
+		if wb >= 2 then mg, eg = mg + 30, eg + 42 end
+		if bb >= 2 then mg, eg = mg - 30, eg - 42 end
+
+		-- Doubled pawns & Rook open/semi-open file
+		for f = 1, 8 do
+			if wpFile[f] > 1 then mg, eg = mg - 14 * (wpFile[f] - 1), eg - 18 * (wpFile[f] - 1) end
+			if bpFile[f] > 1 then mg, eg = mg + 14 * (bpFile[f] - 1), eg + 18 * (bpFile[f] - 1) end
+		end
+		for i = 1, 64 do
+			local pc = b[i]
+			if pc == 4 or pc == -4 then
+				local f = (i - 1) % 8 + 1
+				local own = pc > 0 and wpFile[f] or bpFile[f]
+				local opp = pc > 0 and bpFile[f] or wpFile[f]
+				if own == 0 then
+					local bon = opp == 0 and 22 or 12
+					if pc > 0 then mg, eg = mg + bon, eg + bon else mg, eg = mg - bon, eg - bon end
+				end
+			end
+		end
+
+		-- King pawn shield in MG
+		local wk = pos.k[1]
+		if wk and wk <= 16 then
+			local kx = (wk - 1) % 8
+			for dx = -1, 1 do
+				local nx = kx + dx
+				if nx >= 0 and nx <= 7 and (b[8 + nx + 1] == 1 or b[16 + nx + 1] == 1) then mg = mg + 12 end
+			end
+		end
+		local bk = pos.k[-1]
+		if bk and bk >= 49 then
+			local kx = (bk - 1) % 8
+			for dx = -1, 1 do
+				local nx = kx + dx
+				if nx >= 0 and nx <= 7 and (b[48 + nx + 1] == -1 or b[40 + nx + 1] == -1) then mg = mg - 12 end
+			end
+		end
+
+		local ph = math.min(24, phase)
+		local score = (mg * ph + eg * (24 - ph)) // 24
+		return score * pos.turn + 12
+	end
+
+	local function tick()
+		nodes = nodes + 1
+		if nodes % 512 == 0 then
+			if MINI.hook then MINI.hook() end
+			if os.clock() > deadline then abort = true end
+		end
+	end
+
+	local function qsearch(pos, alpha, beta, ply)
+		tick()
+		if abort then return 0 end
+		local stand = evaluate(pos)
+		if stand >= beta then return stand end
+		if stand > alpha then alpha = stand end
+		if ply >= 60 then return stand end
+		local side = pos.turn
+		local moves = gen(pos, true)
+		order(pos, moves, nil, ply)
+		for i = 1, #moves do
+			local m = moves[i]
+			if m.p or stand + m.vv + 200 >= alpha then
+				makeMove(pos, m)
+				if inCheck(pos, side) then
+					unmakeMove(pos)
+				else
+					local sc = -qsearch(pos, -beta, -alpha, ply + 1)
+					unmakeMove(pos)
+					if abort then return 0 end
+					if sc >= beta then return sc end
+					if sc > alpha then alpha = sc end
+				end
+			end
+		end
+		return alpha
+	end
+
+	local function search(pos, depth, alpha, beta, ply, nullOk)
+		tick()
+		if abort then return 0 end
+		local side = pos.turn
+		local inChk = inCheck(pos, side)
+		if inChk then depth = depth + 1 end
+		local path = pos.path
+		for i = ply - 2, 0, -2 do
+			if path[i] == pos.h then return 0 end
+		end
+		if ply >= 62 then return evaluate(pos) end
+		if depth <= 0 then return qsearch(pos, alpha, beta, ply) end
+		path[ply] = pos.h
+		local alpha0 = alpha
+		local e = tt[pos.h]
+		local ttm
+		if e then
+			ttm = e.m
+			if e.d >= depth and ply > 0 then
+				local s = e.s
+				if s > MATE - 200 then s = s - ply elseif s < -MATE + 200 then s = s + ply end
+				if e.f == 0 or (e.f == 1 and s >= beta) or (e.f == 2 and s <= alpha) then return s end
+			end
+		end
+		if nullOk and not inChk and depth >= 3 and ply > 0 and beta < MATE - 200 then
+			local has = false
+			local b = pos.b
+			for i = 1, 64 do
+				local pc = b[i] * side
+				if pc >= 2 and pc <= 5 then has = true break end
+			end
+			if has then
+				local oldEp, oldH = pos.ep, pos.h
+				local h = bxor(oldH, ZS)
+				if oldEp then h = bxor(h, ZE[oldEp]) end
+				pos.ep, pos.h, pos.turn = nil, h, -side
+				local R = depth >= 6 and 3 or 2
+				local s = -search(pos, depth - 1 - R, -beta, -beta + 1, ply + 1, false)
+				pos.ep, pos.h, pos.turn = oldEp, oldH, side
+				if abort then return 0 end
+				if s >= beta then return beta end
+			end
+		end
+		local moves = gen(pos, false)
+		order(pos, moves, ttm, ply)
+		local best, bestM, legalN = -MATE - 1, nil, 0
+		for i = 1, #moves do
+			local m = moves[i]
+			makeMove(pos, m)
+			if inCheck(pos, side) then
+				unmakeMove(pos)
+			else
+				legalN = legalN + 1
+				local quiet = m.vv == 0 and not m.p
+				local s
+				if legalN == 1 then
+					s = -search(pos, depth - 1, -beta, -alpha, ply + 1, true)
+				else
+					local red = 0
+					if depth >= 3 and legalN > 3 and quiet and not inChk then
+						red = (legalN > 8 and depth >= 5) and 2 or 1
+					end
+					s = -search(pos, depth - 1 - red, -alpha - 1, -alpha, ply + 1, true)
+					if s > alpha and (red > 0 or s < beta) then
+						s = -search(pos, depth - 1, -beta, -alpha, ply + 1, true)
+					end
+				end
+				unmakeMove(pos)
+				if abort then return 0 end
+				if s > best then best, bestM = s, m end
+				if s > alpha then
+					alpha = s
+					if alpha >= beta then
+						if quiet then
+							local kt = killers[ply]
+							if not kt then kt = {} killers[ply] = kt end
+							if not (kt[1] and kt[1].f == m.f and kt[1].t == m.t) then
+								kt[2] = kt[1]
+								kt[1] = m
+							end
+							local hi = (side > 0 and 0 or 4096) + (m.f - 1) * 64 + m.t
+							hist[hi] = (hist[hi] or 0) + depth * depth
+						end
+						break
+					end
+				end
+			end
+		end
+		if legalN == 0 then return inChk and (-MATE + ply) or 0 end
+		local flag = best <= alpha0 and 2 or (best >= beta and 1 or 0)
+		ttN = ttN + 1
+		if ttN > 300000 then tt, ttN = {}, 0 end
+		local sv = best
+		if sv > MATE - 200 then sv = sv + ply elseif sv < -MATE + 200 then sv = sv - ply end
+		tt[pos.h] = { d = depth, s = sv, f = flag, m = bestM }
+		return best
+	end
+
+	function MINI.scoreMove(board, turn, castle, ep, f, t, p, maxDepth, seconds)
+		local pos = newPos(board, turn, castle, ep)
+		pos.path[0] = pos.h
+		nodes, abort = 0, false
+		deadline = os.clock() + seconds
+		killers, hist = {}, {}
+		local side = pos.turn
+		makeMove(pos, { f = f, t = t, p = p })
+		if inCheck(pos, side) then return nil end
+		local score, reached
+		for d = 1, maxDepth do
+			local s
+			if score and d >= 4 and math.abs(score) < MATE - 500 then
+				local win = 45
+				local a, b = -score - win, -score + win
+				s = -search(pos, d - 1, a, b, 1, true)
+				if not abort and (s <= -b or s >= -a) then
+					s = -search(pos, d - 1, -MATE, MATE, 1, true)
+				end
+			else
+				s = -search(pos, d - 1, -MATE, MATE, 1, true)
+			end
+			if abort then break end
+			score, reached = s, d
+			if s > MATE - 200 or s < -MATE + 200 then break end
+		end
+		return score, reached
+	end
+
+	local function fenPos(fen)
+		local parts = {}
+		for w in fen:gmatch("%S+") do parts[#parts + 1] = w end
+		local board = {}
+		for i = 1, 64 do board[i] = 0 end
+		local map = { p = 1, n = 2, b = 3, r = 4, q = 5, k = 6 }
+		local y, x = 7, 0
+		for ch in parts[1]:gmatch(".") do
+			if ch == "/" then
+				y, x = y - 1, 0
+			elseif ch:match("%d") then
+				x = x + tonumber(ch)
+			else
+				local lower = ch:lower()
+				board[y * 8 + x + 1] = (ch == lower and -1 or 1) * map[lower]
+				x = x + 1
+			end
+		end
+		local turn = parts[2] == "w" and 1 or -1
+		local castle = 0
+		if parts[3]:find("K") then castle = castle + 1 end
+		if parts[3]:find("Q") then castle = castle + 2 end
+		if parts[3]:find("k") then castle = castle + 4 end
+		if parts[3]:find("q") then castle = castle + 8 end
+		local ep
+		if parts[4] ~= "-" then
+			ep = (tonumber(parts[4]:sub(2, 2)) - 1) * 8 + (parts[4]:byte(1) - 96)
+		end
+		return board, turn, castle, ep
+	end
+
+	function MINI.selfTest(yield)
+		local counter = 0
+		local function perft(pos, depth)
+			if depth == 0 then return 1 end
+			counter = counter + 1
+			if counter % 400 == 0 and yield then yield() end
+			local side = pos.turn
+			local total = 0
+			for _, m in ipairs(gen(pos, false)) do
+				makeMove(pos, m)
+				if not inCheck(pos, side) then total = total + perft(pos, depth - 1) end
+				unmakeMove(pos)
+			end
+			return total
+		end
+		local tests = {
+			{ "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -", 3, 8902 },
+			{ "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -", 2, 2039 },
+			{ "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -", 3, 2812 },
+			{ "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -", 3, 9467 },
+		}
+		for _, tc in ipairs(tests) do
+			local pos = newPos(fenPos(tc[1]))
+			local got = perft(pos, tc[2])
+			if got ~= tc[3] then
+				return false, "perft d" .. tc[2] .. " got " .. got .. " want " .. tc[3] .. " for " .. tc[1]
+			end
+		end
+		local b, tn, c, e = fenPos("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -")
+		local ms = MINI.scoreMove(b, tn, c, e, 1, 57, nil, 4, 2)
+		if not (ms and ms > 29000) then return false, "mate-in-1 test failed" end
+		return true
+	end
+end
+
+-- ============================================================================
+-- 2D & 3D BOARD RENDERER (MULTI-ARROW + SQUARE HIGHLIGHTS + HANGING WARNINGS)
+-- ============================================================================
+local DRAW = {}
+do
+	local function labelOf(a)
+		if a.label then return a.label end
+		if a.mate then return "M" .. a.mate end
+		local c = COLORS[a.kind] or COLORS.best
+		return c[2] .. (PROMO_SHOW[a.p] and ("=" .. PROMO_SHOW[a.p]) or "") .. (a.verdict and (" " .. a.verdict) or "")
+	end
+
+	local function getLayer()
+		if STATE.layer and STATE.layer.Parent then return STATE.layer end
+		local b = lp.PlayerGui:FindFirstChild("Board2D")
+		local sq = b and b:FindFirstChild("Squares", true)
+		if not sq then return end
+		STATE.layer = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 9 }, sq)
+		return STATE.layer
+	end
+
+	local function point(i, flip)
+		local x, y = (i - 1) % 8, (i - 1) // 8
+		if flip then x = 7 - x else y = 7 - y end
+		return Vector2.new((x + 0.5) / 8, (y + 0.5) / 8)
+	end
+
+	local function squareRect(i, flip)
+		local x, y = (i - 1) % 8, (i - 1) // 8
+		if flip then x = 7 - x else y = 7 - y end
+		return UDim2.fromScale(x / 8, y / 8)
+	end
+
+	local function draw2(list, flip, s)
+		local l = getLayer()
+		if not l then return end
+		l:ClearAllChildren()
+		if not CFG.ENABLED then return end
+
+		-- Hanging piece warning highlights on 2D board
+		if CFG.SHOW_HANGING and s and s.board and s.color then
+			local myHang = CHESS.findHanging(s.board, s.color)
+			for i = 1, math.min(2, #myHang) do
+				local h = myHang[i]
+				local ring = make("Frame", {
+					Position = squareRect(h.sq, flip),
+					Size = UDim2.fromScale(1 / 8, 1 / 8),
+					BackgroundColor3 = Color3.fromRGB(235, 77, 75),
+					BackgroundTransparency = 0.72,
+					BorderSizePixel = 0,
+					ZIndex = 8,
+				}, l)
+				make("UIStroke", { Color = Color3.fromRGB(255, 107, 107), Thickness = 2, Transparency = 0.2 }, ring)
+			end
+			local oppHang = CHESS.findHanging(s.board, -s.color)
+			if oppHang[1] and s.turn == s.color then
+				local h = oppHang[1]
+				local ring = make("Frame", {
+					Position = squareRect(h.sq, flip),
+					Size = UDim2.fromScale(1 / 8, 1 / 8),
+					BackgroundColor3 = Color3.fromRGB(245, 184, 65),
+					BackgroundTransparency = 0.78,
+					BorderSizePixel = 0,
+					ZIndex = 8,
+				}, l)
+				make("UIStroke", { Color = Color3.fromRGB(255, 211, 105), Thickness = 2, Transparency = 0.25 }, ring)
+			end
+		end
+
+		if not list then return end
+		-- Draw from back to front so Best arrow stays on top
+		for idx = #list, 1, -1 do
+			local a = list[idx]
+			local c = COLORS[a.kind] or COLORS.best
+			local trans = c[3] or 0.25
+			local p0, p1 = point(a.f, flip), point(a.t, flip)
+			local d = p1 - p0
+			if d.Magnitude > 0.001 then
+				-- Subtle origin/target tile glow for primary move
+				if idx == 1 or a.kind == "preview" then
+					for _, sq in ipairs({ a.f, a.t }) do
+						make("Frame", {
+							Position = squareRect(sq, flip),
+							Size = UDim2.fromScale(1 / 8, 1 / 8),
+							BackgroundColor3 = c[1],
+							BackgroundTransparency = 0.78,
+							BorderSizePixel = 0,
+							ZIndex = 8,
+						}, l)
+					end
+				end
+
+				local body = math.max(0, d.Magnitude - 0.045)
+				local mid = p0 + d.Unit * (body / 2)
+				local tip = p0 + d.Unit * (d.Magnitude - 0.024)
+				local rot = math.deg(math.atan2(d.Y, d.X))
+				local thick = (a.kind == "alt2" or a.kind == "alt3") and 0.017 or 0.025
+				local shaft = make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(mid.X, mid.Y),
+					Size = UDim2.new(body, 0, thick, 0),
+					Rotation = rot,
+					BackgroundColor3 = c[1],
+					BackgroundTransparency = trans,
+					BorderSizePixel = 0,
+					ZIndex = idx == 1 and 10 or 9,
+				}, l)
+				make("UICorner", { CornerRadius = UDim.new(1, 0) }, shaft)
+				make("TextLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(tip.X, tip.Y),
+					Size = UDim2.fromScale(thick * 3.1, thick * 3.1),
+					Rotation = rot + 90,
+					BackgroundTransparency = 1,
+					TextScaled = true,
+					Text = utf8.char(9650),
+					TextColor3 = c[1],
+					TextTransparency = trans,
+					ZIndex = idx == 1 and 10 or 9,
+				}, l)
+				local badge = make("TextLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(math.clamp(p1.X + 0.048, 0.04, 0.96), math.clamp(p1.Y - 0.048, 0.04, 0.96)),
+					Size = UDim2.fromScale(0.068, 0.068),
+					BackgroundColor3 = c[1],
+					BackgroundTransparency = math.min(0.45, trans),
+					BorderSizePixel = 0,
+					TextScaled = true,
+					Font = Enum.Font.GothamBold,
+					Text = labelOf(a),
+					TextColor3 = Color3.new(1, 1, 1),
+					ZIndex = idx == 1 and 11 or 10,
+				}, l)
+				make("UICorner", { CornerRadius = UDim.new(1, 0) }, badge)
+				make("UIStroke", { Color = Color3.fromRGB(16, 20, 28), Thickness = 1.5, Transparency = 0.35 }, badge)
+			end
+		end
+	end
+
+	local function tableInfo(id)
+		local root = workspace:FindFirstChild("ChessTables")
+		if not root then return end
+		for _, m in ipairs(root:GetChildren()) do
+			if m:GetAttribute("TableId") == id then
+				local board = m:FindFirstChild("Board")
+				if not board then return end
+				local surface = board.Size.Y / 2 + 0.02
+				local sqs = m:FindFirstChild("Squares")
+				local p = sqs and sqs:FindFirstChildWhichIsA("BasePart")
+				if p then surface = board.CFrame:PointToObjectSpace(p.Position + p.CFrame.UpVector * p.Size.Y / 2).Y + 0.002 end
+				return board, m:GetAttribute("SquareSize") or 0.375, surface
+			end
+		end
+	end
+
+	local function draw3(list, s)
+		if not (STATE.folder and STATE.folder.Parent) then
+			if not list then return end
+			STATE.folder = make("Folder", { Name = "ChessHelper" }, workspace)
+		end
+		STATE.folder:ClearAllChildren()
+		if not (CFG.ENABLED and list and s) then return end
+		local board, sq, surface = tableInfo(s.id)
+		if not board then return end
+		local up = board.CFrame.UpVector
+		local function at(i)
+			return (board.CFrame * CFrame.new(((i - 1) % 8 + 1 - 4.5) * sq, surface, -((i - 1) // 8 + 1 - 4.5) * sq)).Position + up * 0.02
+		end
+		for _, a in ipairs(list) do
+			local c = COLORS[a.kind] or COLORS.best
+			local p0, p1 = at(a.f), at(a.t)
+			local delta = p1 - p0
+			if delta.Magnitude > 0.01 then
+				local dir = delta.Unit
+				local side = dir:Cross(up).Unit
+				local hl, hw = sq * 0.42, sq * 0.5
+				local body = math.max(0.01, delta.Magnitude - hl - sq * 0.12)
+				local start = p0 + dir * (sq * 0.12)
+				local model = make("Model", {}, STATE.folder)
+				make("Highlight", {
+					FillColor = c[1],
+					FillTransparency = c[3] or 0.18,
+					OutlineTransparency = 1,
+					DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+					Adornee = model,
+				}, model)
+				local function part(class, size, cf)
+					return make(class, {
+						Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+						CastShadow = false, Material = Enum.Material.SmoothPlastic,
+						Color = c[1], Size = size, CFrame = cf,
+					}, model)
+				end
+				local w = (a.kind == "alt2" or a.kind == "alt3") and sq * 0.12 or sq * 0.17
+				local shaft = part("Part", Vector3.new(w, 0.008, body), CFrame.lookAt(start + dir * (body / 2), start + dir * body, up))
+				local headC = start + dir * body + dir * (hl / 2)
+				part("WedgePart", Vector3.new(0.008, hw / 2, hl), CFrame.fromMatrix(headC - side * (hw / 4), up, -side, -dir))
+				part("WedgePart", Vector3.new(0.008, hw / 2, hl), CFrame.fromMatrix(headC + side * (hw / 4), -up, side, -dir))
+				local tag = make("BillboardGui", {
+					Size = UDim2.fromOffset(32, 26), AlwaysOnTop = true, Adornee = shaft,
+					StudsOffsetWorldSpace = Vector3.new(0, 0.3, 0),
+				}, shaft)
+				local text = make("TextLabel", {
+					Size = UDim2.fromScale(1, 1), BackgroundColor3 = c[1],
+					TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold,
+					TextSize = 14, Text = labelOf(a),
+				}, tag)
+				make("UICorner", { CornerRadius = UDim.new(1, 0) }, text)
+			end
+		end
+	end
+
+	function DRAW.render(list, s)
+		if not STATE.alive then return end
+		STATE.lastArrows = list
+		STATE.lastState = s
+		local active = list
+		if STATE.previewMove then
+			active = { { f = STATE.previewMove.f, t = STATE.previewMove.t, p = STATE.previewMove.p, kind = "preview", label = "★" } }
+		end
+		local b = lp.PlayerGui:FindFirstChild("Board2D")
+		local two = b and b.Enabled
+		draw2(two and active or nil, s and s.color == -1, s)
+		draw3(not two and active or nil, s)
+	end
+end
+
+-- ============================================================================
+-- PREMIUM GLASSMORPHIC UI HUD — CHESSBOX PRO BY MMB (RESPONSIVE PC + MOBILE)
+-- ============================================================================
+local UI = {}
+do
+	local LOGO_ID = "rbxassetid://101126075036384"
+	local PANEL_W, PANEL_H = 306, 356
+
+	local THEMES = {
+		emerald = {
+			name = "Ngọc",
+			accent = Color3.fromRGB(74, 222, 128),
+			accent2 = Color3.fromRGB(34, 211, 238),
+			accentDark = Color3.fromRGB(16, 42, 32),
+		},
+		cyan = {
+			name = "Neon",
+			accent = Color3.fromRGB(34, 211, 238),
+			accent2 = Color3.fromRGB(99, 102, 241),
+			accentDark = Color3.fromRGB(16, 36, 48),
+		},
+		violet = {
+			name = "Tím",
+			accent = Color3.fromRGB(167, 139, 250),
+			accent2 = Color3.fromRGB(236, 72, 153),
+			accentDark = Color3.fromRGB(34, 24, 54),
+		},
+		gold = {
+			name = "Vàng",
+			accent = Color3.fromRGB(251, 191, 36),
+			accent2 = Color3.fromRGB(249, 115, 22),
+			accentDark = Color3.fromRGB(48, 36, 16),
+		},
+	}
+
+	local OPACITIES = {
+		{ label = "Đậm", bg = 0.04, card = 0.06 },
+		{ label = "Kính mờ", bg = 0.14, card = 0.18 },
+		{ label = "Trong", bg = 0.28, card = 0.30 },
+	}
+
+	local PAL = {
+		bg = Color3.fromRGB(11, 14, 22),
+		bg2 = Color3.fromRGB(18, 23, 36),
+		card = Color3.fromRGB(20, 25, 38),
+		card2 = Color3.fromRGB(26, 33, 50),
+		cardHover = Color3.fromRGB(33, 42, 64),
+		inset = Color3.fromRGB(13, 17, 27),
+		stroke = Color3.fromRGB(54, 66, 94),
+		text = Color3.fromRGB(244, 247, 255),
+		muted = Color3.fromRGB(142, 156, 184),
+		danger = Color3.fromRGB(248, 113, 113),
+		dangerBg = Color3.fromRGB(48, 20, 26),
+		warn = Color3.fromRGB(251, 191, 36),
+		warnBg = Color3.fromRGB(46, 36, 16),
+		cyan = Color3.fromRGB(34, 211, 238),
+		cyanBg = Color3.fromRGB(16, 38, 48),
+		whiteBar = Color3.fromRGB(242, 245, 250),
+		blackBar = Color3.fromRGB(32, 38, 52),
+	}
+
+	local curTheme = "emerald"
+	local curOpacity = 2
+	local refs = {}
+	local themeHooks = {}
+	local opacityHooks = {}
+	local isOpen = true
+
+	local function getAccent()
+		return THEMES[curTheme].accent, THEMES[curTheme].accent2, THEMES[curTheme].accentDark
+	end
+
+	local function applyTheme(key)
+		if not THEMES[key] then return end
+		curTheme = key
+		local a1, a2, ad = getAccent()
+		for _, fn in ipairs(themeHooks) do
+			pcall(fn, a1, a2, ad)
+		end
+	end
+
+	local function applyOpacity(idx)
+		local op = OPACITIES[idx]
+		if not op then return end
+		curOpacity = idx
+		for _, fn in ipairs(opacityHooks) do
+			pcall(fn, op.bg, op.card)
+		end
+	end
+
+	local function getGuiParent()
+		if gethui then
+			local ok, h = pcall(gethui)
+			if ok and h then return h end
+		end
+		local ok = pcall(function() return CoreGui.Name end)
+		if ok then return CoreGui end
+		return lp:WaitForChild("PlayerGui")
+	end
+
+	local function getViewport()
+		local cam = workspace.CurrentCamera
+		if cam then return cam.ViewportSize end
+		return Vector2.new(1280, 720)
+	end
+
+	local function computeScale()
+		local vp = getViewport()
+		return math.clamp(math.min((vp.Y - 24) / PANEL_H, (vp.X - 24) / (PANEL_W * 1.9)), 0.62, 1.0)
+	end
+
+	local function clampToScreen(target, scaleObj)
+		local vp = getViewport()
+		local sc = scaleObj and scaleObj.Scale or 1
+		local w = target.Size.X.Offset * sc
+		local h = target.Size.Y.Offset * sc
+		local curX = target.Position.X.Scale * vp.X + target.Position.X.Offset
+		local curY = target.Position.Y.Scale * vp.Y + target.Position.Y.Offset
+		local nx = math.clamp(curX, 6, math.max(6, vp.X - w - 6))
+		local ny = math.clamp(curY, 6, math.max(6, vp.Y - h - 6))
+		target.Position = UDim2.fromOffset(math.floor(nx), math.floor(ny))
+	end
+
+	local function makeDraggable(handle, target, scaleObj)
+		local dragging, dragInput, dragStart, startX, startY
+		trackConn(handle.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				dragStart = input.Position
+				local vp = getViewport()
+				startX = target.Position.X.Scale * vp.X + target.Position.X.Offset
+				startY = target.Position.Y.Scale * vp.Y + target.Position.Y.Offset
+				trackConn(input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then dragging = false end
+				end))
+			end
+		end))
+		trackConn(handle.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				dragInput = input
+			end
+		end))
+		trackConn(UIS.InputChanged:Connect(function(input)
+			if input == dragInput and dragging then
+				local delta = input.Position - dragStart
+				local vp = getViewport()
+				local sc = scaleObj and scaleObj.Scale or 1
+				local w = target.Size.X.Offset * sc
+				local h = target.Size.Y.Offset * sc
+				local nx = math.clamp(startX + delta.X, 6, math.max(6, vp.X - w - 6))
+				local ny = math.clamp(startY + delta.Y, 6, math.max(6, vp.Y - h - 6))
+				target.Position = UDim2.fromOffset(math.floor(nx), math.floor(ny))
+			end
+		end))
+	end
+
+	function UI.init()
+		local a1, a2, ad = getAccent()
+		local op = OPACITIES[curOpacity]
+		local baseScale = computeScale()
+
+		local gui = make("ScreenGui", {
+			Name = "ChessBoxProHUD",
+			ResetOnSpawn = false,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			IgnoreGuiInset = true,
+		}, getGuiParent())
+		STATE.gui = gui
+
+		-- ====================================================================
+		-- FLOATING MINI PILL (Collapsed state — MMB Logo + Live Eval)
+		-- ====================================================================
+		local vp0 = getViewport()
+		local pill = make("TextButton", {
+			Name = "TogglePill",
+			Position = UDim2.fromOffset(math.max(8, vp0.X - 134), 14),
+			Size = UDim2.fromOffset(122, 38),
+			BackgroundColor3 = PAL.bg,
+			BackgroundTransparency = 0.08,
+			AutoButtonColor = false,
+			Text = "",
+			Visible = false,
+		}, gui)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, pill)
+		local pillStroke = make("UIStroke", { Color = a1, Thickness = 1.6, Transparency = 0.15 }, pill)
+		local pillGrad = make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, a1),
+				ColorSequenceKeypoint.new(1, a2),
+			}),
+			Rotation = 35,
+		}, pillStroke)
+		make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, PAL.bg2),
+				ColorSequenceKeypoint.new(1, PAL.bg),
+			}),
+			Rotation = 135,
+		}, pill)
+
+		local pillLogo = make("ImageLabel", {
+			Position = UDim2.new(0, 5, 0.5, -14),
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundColor3 = PAL.card,
+			Image = LOGO_ID,
+			ScaleType = Enum.ScaleType.Crop,
+		}, pill)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, pillLogo)
+		local pillLogoStroke = make("UIStroke", { Color = a1, Thickness = 1.2, Transparency = 0.25 }, pillLogo)
+
+		local pillDot = make("Frame", {
+			Position = UDim2.new(1, -7, 1, -7),
+			Size = UDim2.fromOffset(8, 8),
+			BackgroundColor3 = a1,
+			BorderSizePixel = 0,
+			ZIndex = 3,
+		}, pillLogo)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, pillDot)
+		make("UIStroke", { Color = PAL.bg, Thickness = 1.6 }, pillDot)
+
+		local pillBrand = make("TextLabel", {
+			Position = UDim2.new(0, 39, 0, 4),
+			Size = UDim2.new(1, -46, 0, 12),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 9,
+			TextColor3 = a1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "MMB HUB",
+		}, pill)
+
+		local pillTxt = make("TextLabel", {
+			Position = UDim2.new(0, 39, 0, 16),
+			Size = UDim2.new(1, -46, 0, 17),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 13,
+			TextColor3 = PAL.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "0.00",
+		}, pill)
+		makeDraggable(pill, pill, nil)
+
+		-- ====================================================================
+		-- MAIN GLASSMORPHIC CONTAINER (Auto-Scaled + Screen-Clamped)
+		-- ====================================================================
+		local wrapper = make("Frame", {
+			Name = "MainWrapper",
+			Position = UDim2.fromOffset(math.max(8, math.floor(vp0.X - PANEL_W * baseScale - 12)), 12),
+			Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+			BackgroundTransparency = 1,
+		}, gui)
+		local uiScale = make("UIScale", { Scale = baseScale }, wrapper)
+
+		local function updateLayoutScale()
+			baseScale = computeScale()
+			if isOpen then uiScale.Scale = baseScale end
+			clampToScreen(wrapper, uiScale)
+			clampToScreen(pill, nil)
+		end
+		if workspace.CurrentCamera then
+			trackConn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateLayoutScale))
+		end
+
+		-- Soft ambient drop shadow behind panel
+		local shadow = make("Frame", {
+			Position = UDim2.new(0, -4, 0, 5),
+			Size = UDim2.new(1, 8, 1, 4),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.62,
+			BorderSizePixel = 0,
+			ZIndex = 0,
+		}, wrapper)
+		make("UICorner", { CornerRadius = UDim.new(0, 16) }, shadow)
+
+		local main = make("Frame", {
+			Name = "MainPanel",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = PAL.bg,
+			BackgroundTransparency = op.bg,
+			ClipsDescendants = true,
+			ZIndex = 1,
+		}, wrapper)
+		make("UICorner", { CornerRadius = UDim.new(0, 14) }, main)
+		local mainStroke = make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.4, Transparency = 0.55 }, main)
+		local mainStrokeGrad = make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, a1),
+				ColorSequenceKeypoint.new(0.5, PAL.stroke),
+				ColorSequenceKeypoint.new(1, a2),
+			}),
+			Rotation = 45,
+		}, mainStroke)
+		make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, PAL.bg2),
+				ColorSequenceKeypoint.new(1, PAL.bg),
+			}),
+			Rotation = 145,
+		}, main)
+
+		-- Top Neon Shimmer Accent Strip
+		local topStrip = make("Frame", {
+			Size = UDim2.new(1, 0, 0, 3),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = 5,
+		}, main)
+		local topStripGrad = make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, a1),
+				ColorSequenceKeypoint.new(0.5, a2),
+				ColorSequenceKeypoint.new(1, a1),
+			}),
+		}, topStrip)
+
+		-- ====================================================================
+		-- HEADER BAR (Logo + CHESSBOX PRO + BY MMB Badge + Phase + Minimize)
+		-- ====================================================================
+		local header = make("Frame", {
+			Position = UDim2.new(0, 0, 0, 3),
+			Size = UDim2.new(1, 0, 0, 46),
+			BackgroundColor3 = Color3.fromRGB(16, 20, 32),
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+		}, main)
+		makeDraggable(header, wrapper, uiScale)
+
+		make("Frame", {
+			Position = UDim2.new(0, 10, 1, -1),
+			Size = UDim2.new(1, -20, 0, 1),
+			BackgroundColor3 = PAL.stroke,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+		}, header)
+
+		local headerLogo = make("ImageLabel", {
+			Position = UDim2.new(0, 10, 0.5, -16),
+			Size = UDim2.fromOffset(32, 32),
+			BackgroundColor3 = PAL.card,
+			Image = LOGO_ID,
+			ScaleType = Enum.ScaleType.Crop,
+		}, header)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, headerLogo)
+		local logoStroke = make("UIStroke", { Color = a1, Thickness = 1.4, Transparency = 0.15 }, headerLogo)
+
+		local statusDot = make("Frame", {
+			Position = UDim2.new(1, -7, 1, -7),
+			Size = UDim2.fromOffset(8, 8),
+			BackgroundColor3 = a1,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		}, headerLogo)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, statusDot)
+		make("UIStroke", { Color = PAL.bg, Thickness = 1.6 }, statusDot)
+
+		make("TextLabel", {
+			Position = UDim2.new(0, 49, 0, 6),
+			Size = UDim2.new(0, 102, 0, 16),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 12,
+			TextColor3 = PAL.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "CHESSBOX PRO",
+		}, header)
+
+		local mmbBadge = make("TextLabel", {
+			Position = UDim2.new(0, 152, 0, 6),
+			Size = UDim2.fromOffset(46, 15),
+			BackgroundColor3 = ad,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 8,
+			TextColor3 = a1,
+			Text = "BY MMB",
+		}, header)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, mmbBadge)
+		local mmbBadgeStroke = make("UIStroke", { Color = a1, Thickness = 1, Transparency = 0.45 }, mmbBadge)
+
+		local statusSub = make("TextLabel", {
+			Position = UDim2.new(0, 49, 0, 24),
+			Size = UDim2.new(0, 154, 0, 14),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			TextSize = 10,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = "Đang chờ ván cờ...",
+		}, header)
+
+		local phasePill = make("TextLabel", {
+			Position = UDim2.new(1, -88, 0.5, -10),
+			Size = UDim2.fromOffset(50, 20),
+			BackgroundColor3 = PAL.card2,
+			Font = Enum.Font.GothamBold,
+			TextSize = 9,
+			TextColor3 = PAL.cyan,
+			Text = "CHỜ",
+		}, header)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, phasePill)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.4 }, phasePill)
+
+		local minBtn = make("TextButton", {
+			Position = UDim2.new(1, -33, 0.5, -12),
+			Size = UDim2.fromOffset(24, 24),
+			BackgroundColor3 = PAL.card2,
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = PAL.text,
+			Text = "−",
+			AutoButtonColor = false,
+		}, header)
+		make("UICorner", { CornerRadius = UDim.new(0, 7) }, minBtn)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.45 }, minBtn)
+		trackConn(minBtn.MouseEnter:Connect(function() tween(minBtn, TweenInfo.new(0.12), { BackgroundColor3 = PAL.cardHover }) end))
+		trackConn(minBtn.MouseLeave:Connect(function() tween(minBtn, TweenInfo.new(0.12), { BackgroundColor3 = PAL.card2 }) end))
+
+		local function setOpen(open)
+			if isOpen == open then return end
+			isOpen = open
+			baseScale = computeScale()
+			if open then
+				pill.Visible = false
+				wrapper.Visible = true
+				uiScale.Scale = baseScale * 0.92
+				clampToScreen(wrapper, uiScale)
+				tween(uiScale, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = baseScale })
+			else
+				tween(uiScale, TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = baseScale * 0.92 })
+				task.delay(0.12, function()
+					if not isOpen and STATE.alive then
+						wrapper.Visible = false
+						pill.Visible = true
+						clampToScreen(pill, nil)
+					end
+				end)
+			end
+		end
+		trackConn(minBtn.MouseButton1Click:Connect(function() setOpen(false) end))
+		trackConn(pill.MouseButton1Click:Connect(function() setOpen(true) end))
+		trackConn(UIS.InputBegan:Connect(function(inp, gp)
+			if not gp and inp.KeyCode == Enum.KeyCode.RightShift then setOpen(not isOpen) end
+		end))
+
+		-- ====================================================================
+		-- EVAL BAR & ADVANTAGE DASHBOARD CARD
+		-- ====================================================================
+		local evalCard = make("Frame", {
+			Position = UDim2.new(0, 10, 0, 55),
+			Size = UDim2.new(1, -20, 0, 54),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			BorderSizePixel = 0,
+		}, main)
+		make("UICorner", { CornerRadius = UDim.new(0, 11) }, evalCard)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.45 }, evalCard)
+
+		local evalVal = make("TextLabel", {
+			Position = UDim2.new(0, 10, 0, 5),
+			Size = UDim2.new(0, 86, 0, 22),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 18,
+			TextColor3 = PAL.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "0.00",
+		}, evalCard)
+
+		local winBadge = make("TextLabel", {
+			Position = UDim2.new(0, 102, 0, 7),
+			Size = UDim2.fromOffset(78, 18),
+			BackgroundColor3 = PAL.inset,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextColor3 = PAL.muted,
+			Text = "Thắng 50%",
+		}, evalCard)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, winBadge)
+
+		local matLbl = make("TextLabel", {
+			Position = UDim2.new(1, -76, 0, 7),
+			Size = UDim2.fromOffset(66, 18),
+			BackgroundColor3 = PAL.inset,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextColor3 = PAL.text,
+			Text = "Quân: 0",
+		}, evalCard)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, matLbl)
+
+		local barTrack = make("Frame", {
+			Position = UDim2.new(0, 10, 0, 32),
+			Size = UDim2.new(1, -20, 0, 14),
+			BackgroundColor3 = PAL.blackBar,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+		}, evalCard)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, barTrack)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, barTrack)
+
+		local barFill = make("Frame", {
+			Size = UDim2.fromScale(0.5, 1),
+			BackgroundColor3 = PAL.whiteBar,
+			BorderSizePixel = 0,
+		}, barTrack)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, barFill)
+		make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 222, 236)),
+			}),
+			Rotation = 90,
+		}, barFill)
+
+		local barWhitePct = make("TextLabel", {
+			Position = UDim2.new(0, 7, 0, 0),
+			Size = UDim2.new(0, 40, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 9,
+			TextColor3 = Color3.fromRGB(22, 26, 36),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "50%",
+			ZIndex = 3,
+		}, barTrack)
+
+		local barBlackPct = make("TextLabel", {
+			Position = UDim2.new(1, -47, 0, 0),
+			Size = UDim2.new(0, 40, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 9,
+			TextColor3 = Color3.fromRGB(228, 234, 246),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Text = "50%",
+			ZIndex = 3,
+		}, barTrack)
+
+		local centerTick = make("Frame", {
+			Position = UDim2.new(0.5, -1, 0, 0),
+			Size = UDim2.new(0, 2, 1, 0),
+			BackgroundColor3 = a1,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		}, barTrack)
+
+		-- ====================================================================
+		-- ANIMATED SEGMENTED TAB BAR
+		-- ====================================================================
+		local tabBar = make("Frame", {
+			Position = UDim2.new(0, 10, 0, 115),
+			Size = UDim2.new(1, -20, 0, 28),
+			BackgroundColor3 = PAL.inset,
+			BorderSizePixel = 0,
+		}, main)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, tabBar)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, tabBar)
+
+		local tabSlider = make("Frame", {
+			Position = UDim2.new(0, 3, 0, 3),
+			Size = UDim2.new(0.5, -4, 1, -6),
+			BackgroundColor3 = a1,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+		}, tabBar)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, tabSlider)
+		local tabSliderGrad = make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, a1),
+				ColorSequenceKeypoint.new(1, a2),
+			}),
+		}, tabSlider)
+
+		local tabAnaBtn = make("TextButton", {
+			Size = UDim2.new(0.5, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 11,
+			TextColor3 = Color3.fromRGB(12, 18, 16),
+			Text = "Phân tích AI",
+			AutoButtonColor = false,
+			ZIndex = 3,
+		}, tabBar)
+
+		local tabSetBtn = make("TextButton", {
+			Position = UDim2.new(0.5, 0, 0, 0),
+			Size = UDim2.new(0.5, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 11,
+			TextColor3 = PAL.muted,
+			Text = "Cài đặt",
+			AutoButtonColor = false,
+			ZIndex = 3,
+		}, tabBar)
+
+		-- ====================================================================
+		-- TAB 1: ANALYSIS PAGE (SCROLLABLE FOR COMPACT MOBILE SCREENS)
+		-- ====================================================================
+		local pageAna = make("ScrollingFrame", {
+			Position = UDim2.new(0, 10, 0, 149),
+			Size = UDim2.new(1, -20, 1, -183),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = PAL.stroke,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.fromOffset(0, 0),
+		}, main)
+		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, pageAna)
+		make("UIPadding", { PaddingBottom = UDim.new(0, 4) }, pageAna)
+
+		local moveRows = {}
+		local cardList = { evalCard }
+		for i = 1, 3 do
+			local row = make("TextButton", {
+				Size = UDim2.new(1, -4, 0, 36),
+				BackgroundColor3 = PAL.card,
+				BackgroundTransparency = op.card,
+				AutoButtonColor = false,
+				ClipsDescendants = true,
+				Text = "",
+				LayoutOrder = i,
+			}, pageAna)
+			make("UICorner", { CornerRadius = UDim.new(0, 9) }, row)
+			local stroke = make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, row)
+			cardList[#cardList + 1] = row
+
+			local leftBar = make("Frame", {
+				Size = UDim2.new(0, 3, 1, 0),
+				BackgroundColor3 = i == 1 and a1 or PAL.stroke,
+				BorderSizePixel = 0,
+			}, row)
+
+			local badge = make("TextLabel", {
+				Position = UDim2.new(0, 9, 0.5, -11),
+				Size = UDim2.fromOffset(24, 22),
+				BackgroundColor3 = i == 1 and a1 or Color3.fromRGB(48, 56, 78),
+				Font = Enum.Font.GothamBlack,
+				TextSize = 10,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = tostring(i),
+			}, row)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, badge)
+
+			local san = make("TextLabel", {
+				Position = UDim2.new(0, 40, 0, 3),
+				Size = UDim2.new(0, 124, 0, 17),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				TextSize = 12,
+				TextColor3 = PAL.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = "—",
+			}, row)
+
+			local sub = make("TextLabel", {
+				Position = UDim2.new(0, 40, 0, 19),
+				Size = UDim2.new(0, 154, 0, 13),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				TextSize = 9,
+				TextColor3 = PAL.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = "Chưa có dữ liệu",
+			}, row)
+
+			local sc = make("TextLabel", {
+				Position = UDim2.new(1, -64, 0.5, -10),
+				Size = UDim2.fromOffset(56, 20),
+				BackgroundColor3 = PAL.inset,
+				Font = Enum.Font.GothamBlack,
+				TextSize = 10,
+				TextColor3 = PAL.text,
+				Text = "--",
+			}, row)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, sc)
+
+			local dataRef = { move = nil }
+			trackConn(row.MouseButton1Click:Connect(function()
+				if not dataRef.move then return end
+				if STATE.previewMove and STATE.previewMove.f == dataRef.move.f and STATE.previewMove.t == dataRef.move.t then
+					STATE.previewMove = nil
+				else
+					STATE.previewMove = dataRef.move
+				end
+				for idx2, mr in ipairs(moveRows) do
+					local active = STATE.previewMove and mr.data.move and STATE.previewMove.f == mr.data.move.f and STATE.previewMove.t == mr.data.move.t
+					mr.stroke.Color = active and PAL.warn or (idx2 == 1 and getAccent() or PAL.stroke)
+					mr.stroke.Transparency = active and 0.05 or (idx2 == 1 and 0.3 or 0.55)
+				end
+				DRAW.render(STATE.lastArrows, STATE.lastState)
+			end))
+			trackConn(row.MouseEnter:Connect(function() tween(row, TweenInfo.new(0.12), { BackgroundColor3 = PAL.cardHover }) end))
+			trackConn(row.MouseLeave:Connect(function() tween(row, TweenInfo.new(0.12), { BackgroundColor3 = PAL.card }) end))
+
+			moveRows[i] = { row = row, leftBar = leftBar, badge = badge, san = san, sub = sub, sc = sc, stroke = stroke, data = dataRef }
+		end
+
+		-- Tactical Coach & PV Card
+		local coachBox = make("Frame", {
+			Size = UDim2.new(1, -4, 0, 108),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			BorderSizePixel = 0,
+			LayoutOrder = 4,
+		}, pageAna)
+		make("UICorner", { CornerRadius = UDim.new(0, 10) }, coachBox)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.45 }, coachBox)
+		cardList[#cardList + 1] = coachBox
+
+		local oppLbl = make("TextLabel", {
+			Position = UDim2.new(0, 9, 0, 6),
+			Size = UDim2.new(1, -18, 0, 16),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = "Đối thủ: Đang theo dõi nước đi...",
+		}, coachBox)
+
+		local tacticBanner = make("Frame", {
+			Position = UDim2.new(0, 8, 0, 26),
+			Size = UDim2.new(1, -16, 0, 30),
+			BackgroundColor3 = PAL.inset,
+			BorderSizePixel = 0,
+		}, coachBox)
+		make("UICorner", { CornerRadius = UDim.new(0, 7) }, tacticBanner)
+		local tacticLbl = make("TextLabel", {
+			Position = UDim2.new(0, 8, 0, 2),
+			Size = UDim2.new(1, -16, 1, -4),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			TextSize = 10,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			TextWrapped = true,
+			Text = "Chiến thuật: Sẵn sàng quét đòn phối hợp",
+		}, tacticBanner)
+
+		local pvBox = make("Frame", {
+			Position = UDim2.new(0, 8, 0, 60),
+			Size = UDim2.new(1, -16, 0, 40),
+			BackgroundColor3 = PAL.inset,
+			BorderSizePixel = 0,
+		}, coachBox)
+		make("UICorner", { CornerRadius = UDim.new(0, 7) }, pvBox)
+		local pvLbl = make("TextLabel", {
+			Position = UDim2.new(0, 8, 0, 4),
+			Size = UDim2.new(1, -16, 1, -8),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Code,
+			TextSize = 10,
+			TextColor3 = Color3.fromRGB(165, 190, 228),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+			Text = "Biến chính: —",
+		}, pvBox)
+
+		-- ====================================================================
+		-- TAB 2: SETTINGS PAGE (THEMES, OPACITY, PRESETS, ARROWS, TOGGLES)
+		-- ====================================================================
+		local pageSet = make("ScrollingFrame", {
+			Position = UDim2.new(0, 10, 0, 149),
+			Size = UDim2.new(1, -20, 1, -183),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = PAL.stroke,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.fromOffset(0, 0),
+			Visible = false,
+		}, main)
+		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, pageSet)
+		make("UIPadding", { PaddingBottom = UDim.new(0, 6) }, pageSet)
+
+		-- Theme Color Switcher Card
+		local themeCard = make("Frame", {
+			Size = UDim2.new(1, -4, 0, 50),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			LayoutOrder = 1,
+		}, pageSet)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, themeCard)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, themeCard)
+		cardList[#cardList + 1] = themeCard
+		make("TextLabel", {
+			Position = UDim2.new(0, 9, 0, 4),
+			Size = UDim2.new(1, -18, 0, 13),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 9,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "MÀU CHỦ ĐẠO GIAO DIỆN",
+		}, themeCard)
+
+		local themeOrder = { "emerald", "cyan", "violet", "gold" }
+		local themeBtns = {}
+		local function refreshThemeBtns()
+			for k, b in pairs(themeBtns) do
+				local on = curTheme == k
+				b.BackgroundColor3 = on and THEMES[k].accent or PAL.inset
+				b.TextColor3 = on and Color3.fromRGB(12, 16, 22) or PAL.muted
+			end
+		end
+		for idx, k in ipairs(themeOrder) do
+			local b = make("TextButton", {
+				Position = UDim2.new((idx - 1) * 0.25, 4, 0, 21),
+				Size = UDim2.new(0.25, -6, 0, 23),
+				Font = Enum.Font.GothamBold,
+				TextSize = 10,
+				Text = THEMES[k].name,
+				AutoButtonColor = false,
+			}, themeCard)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			themeBtns[k] = b
+			trackConn(b.MouseButton1Click:Connect(function()
+				applyTheme(k)
+				refreshThemeBtns()
+			end))
+		end
+		refreshThemeBtns()
+
+		-- Glass Opacity Card
+		local opCard = make("Frame", {
+			Size = UDim2.new(1, -4, 0, 34),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			LayoutOrder = 2,
+		}, pageSet)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, opCard)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, opCard)
+		cardList[#cardList + 1] = opCard
+		make("TextLabel", {
+			Position = UDim2.new(0, 9, 0, 0),
+			Size = UDim2.new(0.38, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			TextSize = 10,
+			TextColor3 = PAL.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "Độ mờ kính",
+		}, opCard)
+		local opBtns = {}
+		local function refreshOpBtns()
+			local ac = getAccent()
+			for i, b in ipairs(opBtns) do
+				local on = curOpacity == i
+				b.BackgroundColor3 = on and ac or PAL.inset
+				b.TextColor3 = on and Color3.fromRGB(12, 16, 22) or PAL.muted
+			end
+		end
+		for i, info in ipairs(OPACITIES) do
+			local b = make("TextButton", {
+				Position = UDim2.new(0.38 + (i - 1) * 0.205, 0, 0.5, -10),
+				Size = UDim2.new(0.195, 0, 0, 20),
+				Font = Enum.Font.GothamBold,
+				TextSize = 10,
+				Text = info.label,
+				AutoButtonColor = false,
+			}, opCard)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			opBtns[i] = b
+			trackConn(b.MouseButton1Click:Connect(function()
+				applyOpacity(i)
+				refreshOpBtns()
+			end))
+		end
+		refreshOpBtns()
+		themeHooks[#themeHooks + 1] = function() refreshOpBtns() end
+
+		-- Engine Preset Selector
+		local presetCard = make("Frame", {
+			Size = UDim2.new(1, -4, 0, 50),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			LayoutOrder = 3,
+		}, pageSet)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, presetCard)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, presetCard)
+		cardList[#cardList + 1] = presetCard
+		make("TextLabel", {
+			Position = UDim2.new(0, 9, 0, 4),
+			Size = UDim2.new(1, -18, 0, 13),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 9,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "CHẾ ĐỘ SỨC MẠNH ENGINE",
+		}, presetCard)
+
+		local presetKeys = { "fast", "balanced", "strong", "pro" }
+		local presetBtns = {}
+		local function refreshPresets()
+			local ac = getAccent()
+			for k, b in pairs(presetBtns) do
+				local on = CFG.PRESET == k
+				b.BackgroundColor3 = on and ac or PAL.inset
+				b.TextColor3 = on and Color3.fromRGB(12, 16, 22) or PAL.muted
+			end
+		end
+		for idx, k in ipairs(presetKeys) do
+			local b = make("TextButton", {
+				Position = UDim2.new((idx - 1) * 0.25, 4, 0, 21),
+				Size = UDim2.new(0.25, -6, 0, 23),
+				Font = Enum.Font.GothamBold,
+				TextSize = 10,
+				Text = PRESETS[k].label,
+				AutoButtonColor = false,
+			}, presetCard)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			presetBtns[k] = b
+			trackConn(b.MouseButton1Click:Connect(function()
+				applyPreset(k)
+				refreshPresets()
+				STATE.reanalyze = true
+			end))
+		end
+		refreshPresets()
+		themeHooks[#themeHooks + 1] = function() refreshPresets() end
+
+		-- Multi-arrow count selector
+		local arrowCard = make("Frame", {
+			Size = UDim2.new(1, -4, 0, 34),
+			BackgroundColor3 = PAL.card,
+			BackgroundTransparency = op.card,
+			LayoutOrder = 4,
+		}, pageSet)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, arrowCard)
+		make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.5 }, arrowCard)
+		cardList[#cardList + 1] = arrowCard
+		make("TextLabel", {
+			Position = UDim2.new(0, 9, 0, 0),
+			Size = UDim2.new(0.55, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			TextSize = 10,
+			TextColor3 = PAL.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "Số mũi tên gợi ý",
+		}, arrowCard)
+		local arrowBtns = {}
+		local function refreshArrows()
+			local _, ac2 = getAccent()
+			for n, b in pairs(arrowBtns) do
+				local on = CFG.MULTI_ARROWS == n
+				b.BackgroundColor3 = on and ac2 or PAL.inset
+				b.TextColor3 = on and Color3.fromRGB(12, 18, 24) or PAL.muted
+			end
+		end
+		for n = 1, 3 do
+			local b = make("TextButton", {
+				Position = UDim2.new(1, -100 + (n - 1) * 32, 0.5, -10),
+				Size = UDim2.fromOffset(27, 20),
+				Font = Enum.Font.GothamBold,
+				TextSize = 10,
+				Text = tostring(n),
+				AutoButtonColor = false,
+			}, arrowCard)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			arrowBtns[n] = b
+			trackConn(b.MouseButton1Click:Connect(function()
+				CFG.MULTI_ARROWS = n
+				refreshArrows()
+				STATE.reanalyze = true
+			end))
+		end
+		refreshArrows()
+		themeHooks[#themeHooks + 1] = function() refreshArrows() end
+
+		-- Fluent Toggle Switch Helper
+		local function addToggle(title, cfgKey, order, onChange)
+			local row = make("TextButton", {
+				Size = UDim2.new(1, -4, 0, 32),
+				BackgroundColor3 = PAL.card,
+				BackgroundTransparency = op.card,
+				AutoButtonColor = false,
+				Text = "",
+				LayoutOrder = order,
+			}, pageSet)
+			make("UICorner", { CornerRadius = UDim.new(0, 9) }, row)
+			make("UIStroke", { Color = PAL.stroke, Thickness = 1, Transparency = 0.55 }, row)
+			cardList[#cardList + 1] = row
+
+			make("TextLabel", {
+				Position = UDim2.new(0, 9, 0, 0),
+				Size = UDim2.new(1, -56, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamSemibold,
+				TextSize = 10,
+				TextColor3 = PAL.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = title,
+			}, row)
+
+			local track = make("Frame", {
+				Position = UDim2.new(1, -42, 0.5, -9),
+				Size = UDim2.fromOffset(34, 18),
+				BackgroundColor3 = CFG[cfgKey] and getAccent() or Color3.fromRGB(46, 54, 74),
+			}, row)
+			make("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
+			local knob = make("Frame", {
+				Position = CFG[cfgKey] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+				Size = UDim2.fromOffset(14, 14),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+			}, track)
+			make("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
+
+			themeHooks[#themeHooks + 1] = function(ac)
+				if CFG[cfgKey] then track.BackgroundColor3 = ac end
+			end
+
+			trackConn(row.MouseEnter:Connect(function() tween(row, TweenInfo.new(0.1), { BackgroundColor3 = PAL.cardHover }) end))
+			trackConn(row.MouseLeave:Connect(function() tween(row, TweenInfo.new(0.1), { BackgroundColor3 = PAL.card }) end))
+			trackConn(row.MouseButton1Click:Connect(function()
+				CFG[cfgKey] = not CFG[cfgKey]
+				local on = CFG[cfgKey]
+				tween(track, TweenInfo.new(0.18, Enum.EasingStyle.Quint), { BackgroundColor3 = on and getAccent() or Color3.fromRGB(46, 54, 74) })
+				tween(knob, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = on and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7) })
+				if onChange then onChange(on) end
+			end))
+		end
+
+		addToggle("Bật trợ lý cờ vua", "ENABLED", 5, function(on)
+			if not on then DRAW.render(nil, STATE.lastState) else STATE.reanalyze = true end
+		end)
+		addToggle("Mũi tên đe dọa (Đỏ)", "SHOW_THREAT", 6, function() STATE.reanalyze = true end)
+		addToggle("Cảnh báo quân bị treo", "SHOW_HANGING", 7, function() DRAW.render(STATE.lastArrows, STATE.lastState) end)
+		addToggle("Dùng sách khai cuộc (Book)", "BOOK_ENABLED", 8, function() STATE.reanalyze = true end)
+		addToggle("Nghĩ trước lượt đối thủ", "PONDER", 9)
+		addToggle("Động cơ phụ Mini AI", "MINI", 10, function() STATE.reanalyze = true end)
+		addToggle("Tự thu gọn khi hết ván", "AUTO_HIDE_IDLE", 11)
+
+		local unloadBtn = make("TextButton", {
+			Size = UDim2.new(1, -4, 0, 32),
+			BackgroundColor3 = PAL.dangerBg,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextColor3 = PAL.danger,
+			Text = "Tắt hoàn toàn ChessBox",
+			AutoButtonColor = false,
+			LayoutOrder = 12,
+		}, pageSet)
+		make("UICorner", { CornerRadius = UDim.new(0, 9) }, unloadBtn)
+		make("UIStroke", { Color = PAL.danger, Thickness = 1, Transparency = 0.55 }, unloadBtn)
+		trackConn(unloadBtn.MouseButton1Click:Connect(function()
+			ENV.__ChessHelperStop()
+		end))
+
+		-- Smooth sliding tab switch
+		local function selectTab(ana)
+			pageAna.Visible = ana
+			pageSet.Visible = not ana
+			tween(tabSlider, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Position = ana and UDim2.new(0, 3, 0, 3) or UDim2.new(0.5, 1, 0, 3),
+			})
+			tabAnaBtn.TextColor3 = ana and Color3.fromRGB(12, 18, 16) or PAL.muted
+			tabAnaBtn.Font = ana and Enum.Font.GothamBlack or Enum.Font.GothamBold
+			tabSetBtn.TextColor3 = ana and PAL.muted or Color3.fromRGB(12, 18, 16)
+			tabSetBtn.Font = ana and Enum.Font.GothamBold or Enum.Font.GothamBlack
+		end
+		trackConn(tabAnaBtn.MouseButton1Click:Connect(function() selectTab(true) end))
+		trackConn(tabSetBtn.MouseButton1Click:Connect(function() selectTab(false) end))
+
+		-- ====================================================================
+		-- FOOTER BAR
+		-- ====================================================================
+		local footer = make("Frame", {
+			Position = UDim2.new(0, 10, 1, -29),
+			Size = UDim2.new(1, -20, 0, 23),
+			BackgroundTransparency = 1,
+		}, main)
+
+		local perfLbl = make("TextLabel", {
+			Size = UDim2.new(1, -78, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Code,
+			TextSize = 10,
+			TextColor3 = PAL.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "NPS: --  •  RShift ẩn/hiện",
+		}, footer)
+
+		local reBtn = make("TextButton", {
+			Position = UDim2.new(1, -72, 0, 0),
+			Size = UDim2.fromOffset(72, 22),
+			BackgroundColor3 = ad,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 10,
+			TextColor3 = a1,
+			Text = "↻ Tính lại",
+			AutoButtonColor = false,
+		}, footer)
+		make("UICorner", { CornerRadius = UDim.new(0, 7) }, reBtn)
+		local reBtnStroke = make("UIStroke", { Color = a1, Thickness = 1, Transparency = 0.45 }, reBtn)
+		trackConn(reBtn.MouseButton1Click:Connect(function()
+			STATE.previewMove = nil
+			STATE.reanalyze = true
+		end))
+
+		-- Register global theme & opacity hooks
+		themeHooks[#themeHooks + 1] = function(ac1, ac2, acDark)
+			pillStroke.Color = ac1
+			pillGrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, ac1), ColorSequenceKeypoint.new(1, ac2) })
+			pillLogoStroke.Color = ac1
+			pillBrand.TextColor3 = ac1
+			mainStrokeGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ac1),
+				ColorSequenceKeypoint.new(0.5, PAL.stroke),
+				ColorSequenceKeypoint.new(1, ac2),
+			})
+			topStripGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ac1),
+				ColorSequenceKeypoint.new(0.5, ac2),
+				ColorSequenceKeypoint.new(1, ac1),
+			})
+			logoStroke.Color = ac1
+			mmbBadge.BackgroundColor3 = acDark
+			mmbBadge.TextColor3 = ac1
+			mmbBadgeStroke.Color = ac1
+			centerTick.BackgroundColor3 = ac1
+			tabSlider.BackgroundColor3 = ac1
+			tabSliderGrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, ac1), ColorSequenceKeypoint.new(1, ac2) })
+			reBtn.BackgroundColor3 = acDark
+			reBtn.TextColor3 = ac1
+			reBtnStroke.Color = ac1
+		end
+
+		opacityHooks[#opacityHooks + 1] = function(bgT, cardT)
+			tween(main, TweenInfo.new(0.2), { BackgroundTransparency = bgT })
+			for _, card in ipairs(cardList) do
+				tween(card, TweenInfo.new(0.2), { BackgroundTransparency = cardT })
+			end
+		end
+
+		refs = {
+			wrapper = wrapper, pill = pill, pillTxt = pillTxt, pillDot = pillDot,
+			statusDot = statusDot, statusSub = statusSub, phasePill = phasePill,
+			evalVal = evalVal, winBadge = winBadge, matLbl = matLbl, barFill = barFill,
+			barWhitePct = barWhitePct, barBlackPct = barBlackPct,
+			moveRows = moveRows, oppLbl = oppLbl, tacticBanner = tacticBanner,
+			tacticLbl = tacticLbl, pvLbl = pvLbl, perfLbl = perfLbl, setOpen = setOpen,
+		}
+	end
+
+	function UI.setStatus(text, color, phaseText)
+		if not refs.statusSub then return end
+		refs.statusSub.Text = text
+		if color then
+			refs.statusDot.BackgroundColor3 = color
+			refs.pillDot.BackgroundColor3 = color
+		end
+		if phaseText then refs.phasePill.Text = phaseText end
+	end
+
+	function UI.setIdle()
+		if not refs.statusSub then return end
+		UI.setStatus("Đang chờ ván cờ...", PAL.muted, "CHỜ")
+		refs.evalVal.Text = "0.00"
+		refs.evalVal.TextColor3 = PAL.text
+		refs.winBadge.Text = "Thắng 50%"
+		refs.matLbl.Text = "Quân: 0"
+		refs.matLbl.TextColor3 = PAL.text
+		refs.pillTxt.Text = "CHỜ"
+		refs.barWhitePct.Text = "50%"
+		refs.barBlackPct.Text = "50%"
+		tween(refs.barFill, TweenInfo.new(0.32, Enum.EasingStyle.Quint), { Size = UDim2.fromScale(0.5, 1) })
+		for i = 1, 3 do
+			local r = refs.moveRows[i]
+			r.san.Text = "—"
+			r.sub.Text = "Chưa có dữ liệu"
+			r.sc.Text = "--"
+			r.leftBar.BackgroundColor3 = PAL.stroke
+			r.data.move = nil
+		end
+		refs.oppLbl.Text = "Đối thủ: Đang chờ ván mới"
+		refs.oppLbl.TextColor3 = PAL.muted
+		refs.tacticBanner.BackgroundColor3 = PAL.inset
+		refs.tacticLbl.Text = "Chiến thuật: Sẵn sàng phân tích"
+		refs.tacticLbl.TextColor3 = PAL.muted
+		refs.pvLbl.Text = "Biến chính: —"
+		if CFG.AUTO_HIDE_IDLE and isOpen then refs.setOpen(false) end
+	end
+
+	function UI.updatePerf(nps, roundInfo)
+		if not refs.perfLbl then return end
+		local knps = math.floor((nps or 0) / 1000)
+		refs.perfLbl.Text = string.format("%dk nps  •  %s", knps, roundInfo or "Sẵn sàng")
+	end
+
+	function UI.updateAnalysis(s, topMoves, evalForWhite, evalForMe, mate, pvLine, oppReview)
+		if not refs.evalVal then return end
+		local ac = getAccent()
+		local myColor = s.color or 1
+		local wPct = CHESS.winChance(evalForWhite or 0)
+		local bPct = 100 - wPct
+		local myPct = myColor > 0 and wPct or bPct
+		local evTxt = CHESS.formatEval(evalForMe, mate)
+
+		refs.evalVal.Text = evTxt
+		refs.evalVal.TextColor3 = (evalForMe or 0) >= 80 and ac or ((evalForMe or 0) <= -80 and PAL.danger or PAL.text)
+		refs.winBadge.Text = "Thắng " .. myPct .. "%"
+		refs.winBadge.TextColor3 = myPct >= 60 and ac or (myPct <= 40 and PAL.danger or PAL.muted)
+		refs.pillTxt.Text = evTxt
+
+		local mat = CHESS.materialDiff(s.board, myColor)
+		refs.matLbl.Text = "Quân: " .. (mat > 0 and ("+" .. mat) or tostring(mat))
+		refs.matLbl.TextColor3 = mat > 0 and ac or (mat < 0 and PAL.danger or PAL.text)
+
+		refs.barWhitePct.Text = wPct .. "%"
+		refs.barBlackPct.Text = bPct .. "%"
+		tween(refs.barFill, TweenInfo.new(0.32, Enum.EasingStyle.Quint), { Size = UDim2.fromScale(math.clamp(wPct / 100, 0.05, 0.95), 1) })
+
+		for i = 1, 3 do
+			local r = refs.moveRows[i]
+			local m = topMoves and topMoves[i]
+			if m then
+				local c = COLORS[m.kind] or COLORS.best
+				r.leftBar.BackgroundColor3 = c[1]
+				r.badge.BackgroundColor3 = c[1]
+				r.badge.Text = m.mate and ("M" .. m.mate) or (c[2] or tostring(i))
+				r.san.Text = m.san or (CHESS.sqName(m.f) .. CHESS.sqName(m.t))
+				local tags = { CHESS.sqName(m.f) .. "→" .. CHESS.sqName(m.t) }
+				if m.isBook then tags[#tags + 1] = "Book" end
+				if m.isFork then tags[#tags + 1] = "Chĩa đôi!" end
+				if m.isSac then tags[#tags + 1] = "Thí quân" end
+				if m.verdict then tags[#tags + 1] = m.verdict == "W" and "Thắng" or (m.verdict == "L" and "Thua" or "Hòa") end
+				r.sub.Text = table.concat(tags, " • ")
+				r.sc.Text = m.isBook and "BOOK" or CHESS.formatEval(m.evalMe, m.mate)
+				r.sc.TextColor3 = i == 1 and c[1] or PAL.text
+				r.stroke.Color = i == 1 and c[1] or PAL.stroke
+				r.stroke.Transparency = i == 1 and 0.3 or 0.55
+				r.data.move = m
+			else
+				r.leftBar.BackgroundColor3 = PAL.stroke
+				r.badge.BackgroundColor3 = Color3.fromRGB(45, 52, 70)
+				r.badge.Text = tostring(i)
+				r.san.Text = "—"
+				r.sub.Text = "Không có nhánh phụ"
+				r.sc.Text = "--"
+				r.sc.TextColor3 = PAL.muted
+				r.stroke.Color = PAL.stroke
+				r.stroke.Transparency = 0.65
+				r.data.move = nil
+			end
+		end
+
+		if oppReview then
+			refs.oppLbl.Text = "Đối thủ vừa đi: " .. oppReview.text
+			refs.oppLbl.TextColor3 = oppReview.color
+		end
+
+		local myHang = CHESS.findHanging(s.board, myColor)
+		local oppHang = CHESS.findHanging(s.board, -myColor)
+		if myHang[1] then
+			local h = myHang[1]
+			refs.tacticBanner.BackgroundColor3 = PAL.dangerBg
+			refs.tacticLbl.Text = string.format("⚠ Nguy hiểm: %s tại %s đang bị treo (-%d)!", PIECE_VI[h.kind] or "Quân", CHESS.sqName(h.sq), h.loss)
+			refs.tacticLbl.TextColor3 = PAL.danger
+		elseif oppHang[1] and s.turn == myColor then
+			local h = oppHang[1]
+			refs.tacticBanner.BackgroundColor3 = PAL.warnBg
+			refs.tacticLbl.Text = string.format("★ Cơ hội: %s đối thủ tại %s đang treo (+%d)!", PIECE_VI[h.kind] or "Quân", CHESS.sqName(h.sq), h.loss)
+			refs.tacticLbl.TextColor3 = PAL.warn
+		elseif topMoves and topMoves[1] and topMoves[1].isFork then
+			refs.tacticBanner.BackgroundColor3 = PAL.cyanBg
+			refs.tacticLbl.Text = "⚡ Đòn chiến thuật: Nước đi tạo thế chĩa đôi (Fork)!"
+			refs.tacticLbl.TextColor3 = PAL.cyan
+		else
+			refs.tacticBanner.BackgroundColor3 = PAL.inset
+			refs.tacticLbl.Text = "✓ Thế trận an toàn, chưa phát hiện quân treo."
+			refs.tacticLbl.TextColor3 = PAL.muted
+		end
+
+		if pvLine and #pvLine > 0 then
+			refs.pvLbl.Text = "Biến chính: " .. pvLine
+		end
+	end
+end
+
+-- ============================================================================
+-- ENGINE ORCHESTRATOR & MAIN LOOP
+-- ============================================================================
+local function findModule(name)
+	for _, root in ipairs({ RS, game }) do
+		for _, d in ipairs(root:GetDescendants()) do
+			if d.Name == name and d:IsA("ModuleScript") then return d end
+		end
+	end
+end
+
+UI.init()
+
+task.spawn(function()
+	local mod = findModule("ReviewEngine")
+	if not mod then
+		UI.setStatus("Không tìm thấy ReviewEngine!", Color3.fromRGB(235, 77, 75), "LỖI")
+		return warn("ChessHelper: ReviewEngine not found")
+	end
+	local ok, RE = pcall(require, mod)
+	if not ok then
+		UI.setStatus("Lỗi tải ReviewEngine!", Color3.fromRGB(235, 77, 75), "LỖI")
+		return warn("ChessHelper: ReviewEngine failed to load")
+	end
+
+	local bm = findModule("OpeningBook")
+	local okb, book = pcall(function() return bm and require(bm) end)
+	if not okb then book = nil end
+
+	local api = lp:WaitForChild("PlayerGui"):WaitForChild("Board2DApi", 60)
+	if not api then
+		UI.setStatus("Không tìm thấy Board2DApi!", Color3.fromRGB(235, 77, 75), "LỖI")
+		return warn("ChessHelper: Board2DApi not found")
+	end
+
+	local cur, nps = nil, 30000
+	local miniOk = false
+	local lastYield = os.clock()
+
+	local function slice()
+		if not STATE.alive then error(STALE) end
+		if os.clock() - lastYield > CFG.SLICE then
+			task.wait()
+			lastYield = os.clock()
+			if STATE.reanalyze then error(STALE) end
+			local c = api:Invoke("state")
+			if not (c and cur and c.id == cur.id and (c.ply or 0) == (cur.ply or 0)) then error(STALE) end
+		end
+	end
+
+	local function show(list)
+		local c = api:Invoke("state")
+		if c and cur and c.id == cur.id and (c.ply or 0) == (cur.ply or 0) then
+			DRAW.render(list, cur)
+		end
+	end
+
+	local function legal(from, to)
+		local list = api:Invoke("targets", from)
+		if type(list) == "table" then
+			for _, sq in ipairs(list) do
+				if sq == to then return true end
+			end
+		end
+		return false
+	end
+
+	local function think(sec)
+		local t0 = os.clock()
+		local raw, sc, _, nodes = RE.search(math.max(500, sec * nps / 2), CFG.DEPTH, nil, slice)
+		local dt = os.clock() - t0
+		if dt > 0.05 and nodes and nodes > 0 then nps = nps * 0.6 + nodes / dt * 0.4 end
+		return raw, sc
+	end
+
+	local function scoreMove(m, sec)
+		RE.play(m)
+		local _, sc = think(sec)
+		RE.takeBack(m)
+		return -sc
+	end
+
+	local function foresee(tgt, c)
+		local me = tgt.turn
+		local b1 = CHESS.after(tgt.board, c.f, c.t, c.p)
+		RE.play(c.m)
+		local raw = think(CFG.FORESEE_TIME * 2)
+		local ef, et, ep
+		if raw and raw ~= 0 then ef, et, ep = RE.squares(raw) end
+		local replies = {}
+		for from = 1, 64 do
+			local pc = b1[from] or 0
+			if pc * me < 0 then
+				for _, to in ipairs(CHESS.reach(b1, from)) do
+					for _, p in ipairs(math.abs(pc) == 1 and (to > 56 or to < 9) and PROMO or NONE) do
+						local m = RE.find(from, to, p)
+						if m then
+							local o = CHESS.see(b1, from, to)
+							local pp = p or nil
+							local k = o
+							if from == ef and to == et and pp == ep then k = 100 end
+							replies[#replies + 1] = { m = m, f = from, t = to, p = pp, o = o, k = k }
+						end
+					end
+				end
+			end
+		end
+		table.sort(replies, function(a, b) return a.k > b.k end)
+		local worst, wr = 1e9, nil
+		for i = 1, math.min(CFG.FORESEE_REPLIES, #replies) do
+			local r = replies[i]
+			RE.play(r.m)
+			local _, sc = think(CFG.FORESEE_TIME)
+			RE.takeBack(r.m)
+			if sc < worst then worst, wr = sc, r end
+		end
+		RE.takeBack(c.m)
+		if not wr then return nil end
+		return { score = worst, f = wr.f, t = wr.t, p = wr.p, loss = math.max(0, wr.o) }
+	end
+
+	local function lookahead(tgt, c)
+		RE.play(c.m)
+		local played = { c.m }
+		local simBoard = CHESS.after(tgt.board, c.f, c.t, c.p)
+		local names = { CHESS.formatSAN(tgt.board, c.f, c.t, c.p, false) }
+		local final
+		for i = 1, CFG.LOOK_PLIES do
+			local raw, s = think(CFG.LOOK_TIME)
+			final = s
+			if i == CFG.LOOK_PLIES or not raw or raw == 0 then break end
+			local f, t, p = RE.squares(raw)
+			local m = f and RE.find(f, t, p)
+			if not m then break end
+			names[#names + 1] = CHESS.formatSAN(simBoard, f, t, p, false)
+			simBoard = CHESS.after(simBoard, f, t, p)
+			RE.play(m)
+			played[#played + 1] = m
+		end
+		local n = #played
+		for j = n, 1, -1 do RE.takeBack(played[j]) end
+		final = final or 0
+		local mine = (n % 2 == 0) and final or -final
+		return { score = mine, line = table.concat(names, " "), plies = n }
+	end
+
+	local function buildOutput(s, list, isBook)
+		local arrows = {}
+		local topUI = {}
+		local c1 = list[1]
+		if not c1 or (c1.r == 0 and not isBook) then return arrows, topUI end
+
+		local c2 = list[2]
+		local kind1 = isBook and "book" or "best"
+		local isSac1 = not isBook and CHESS.sacrifice(s, c1)
+		if not isBook then
+			if c1.v >= CFG.LOSING and c1.v <= CFG.WINNING
+				and c2 and c2.r > 0 and (c1.v - c2.v) <= CFG.BRILLIANT_GAP
+				and isSac1
+			then
+				kind1 = "brilliant"
+			elseif c2 and c2.r > 0 and (c1.v - c2.v) >= CFG.GREAT_GAP then
+				kind1 = "great"
+			end
+		end
+
+		local myColor = s.color or s.turn
+		local turnSign = s.turn == myColor and 1 or -1
+
+		local maxN = math.min(3, #list)
+		for idx = 1, maxN do
+			local c = list[idx]
+			if c and (c.r > 0 or isBook) then
+				local mate = c.s and c.s > 29800 and math.ceil((30001 - c.s) / 2) or nil
+				local k = idx == 1 and kind1 or (idx == 2 and "alt2" or "alt3")
+				local san = CHESS.formatSAN(s.board, c.f, c.t, c.p, mate == 1)
+				local evalMe = c.s and (c.s * turnSign) or 0
+				local item = {
+					f = c.f, t = c.t, p = c.p, kind = k, mate = mate,
+					san = san, evalMe = evalMe, isBook = isBook and idx == 1,
+					isFork = CHESS.detectFork(s.board, s.turn, c.f, c.t, c.p),
+					isSac = idx == 1 and isSac1 or false,
+				}
+				topUI[#topUI + 1] = item
+				if idx <= CFG.MULTI_ARROWS then
+					arrows[#arrows + 1] = {
+						f = c.f, t = c.t, p = c.p, kind = k, mate = mate,
+					}
+				end
+			end
+		end
+		return arrows, topUI
+	end
+
+	local function byScore(a, b)
+		if a.r ~= b.r then return a.r > b.r end
+		return a.v > b.v
+	end
+
+	local PHASE_LABEL = { open = "KHAI CUỘC", mid = "TRUNG CUỘC", late = "TÀN CUỘC" }
+
+	local function analyse(tgt, emit, real)
+		RE.setBoard(tgt.board, tgt.turn, CHESS.inferCastle(tgt.board), CHESS.inferEP(tgt))
+		lastYield = os.clock()
+		local emitRaw = emit
+		local lastSig
+		emit = function(o)
+			local parts = {}
+			for _, a in ipairs(o) do
+				parts[#parts + 1] = table.concat({ a.f, a.t, tostring(a.p), a.kind, tostring(a.label), tostring(a.mate), tostring(a.verdict) }, ":")
+			end
+			local sig = table.concat(parts, "|")
+			if sig == lastSig then return end
+			lastSig = sig
+			emitRaw(o)
+		end
+
+		local filter = real and tgt.turn == tgt.color
+		local ply = tgt.ply or 0
+		local phase = CHESS.phaseOf(tgt.board, ply)
+		if real then
+			UI.setStatus(tgt.turn == tgt.color and "Đến lượt bạn — Đang tính..." or "Lượt đối thủ — Đang soi...", Color3.fromRGB(245, 184, 65), PHASE_LABEL[phase])
+		end
+
+		local tc = {}
+		local function allowed(from, to)
+			local set = tc[from]
+			if not set then
+				set = {}
+				local l = api:Invoke("targets", from)
+				if type(l) == "table" then
+					for _, sq in ipairs(l) do set[sq] = true end
+				end
+				tc[from] = set
+			end
+			return set[to] == true
+		end
+
+		local list = {}
+		for from = 1, 64 do
+			local pc = tgt.board[from] or 0
+			if pc * tgt.turn > 0 then
+				for _, to in ipairs(CHESS.reach(tgt.board, from)) do
+					for _, p in ipairs(math.abs(pc) == 1 and (to > 56 or to < 9) and PROMO or NONE) do
+						local m = RE.find(from, to, p)
+						if m and (not filter or allowed(from, to)) then
+							list[#list + 1] = { m = m, f = from, t = to, p = p or nil, r = 0, s = -1e9, v = -1e9, b = 0, pr = 0 }
+						end
+					end
+				end
+			end
+		end
+		if #list == 0 then return end
+
+		if #list == 1 then
+			if not CFG.SHOW_SINGLE then return end
+			local only = { { f = list[1].f, t = list[1].t, p = list[1].p, kind = "best" } }
+			emit(only)
+			if real then
+				local _, topUI = buildOutput(tgt, list, true)
+				UI.updateAnalysis(tgt, topUI, 0, 0, nil, topUI[1] and topUI[1].san or "", STATE.lastOppReview)
+				UI.setStatus("Nước đi duy nhất!", Color3.fromRGB(129, 182, 76), PHASE_LABEL[phase])
+			end
+			return only
+		end
+
+		for _, c in ipairs(list) do
+			c.pr = CHESS.prior(tgt.board, tgt.turn, c, ply, phase)
+			c.b = CHESS.bonus(c.pr)
+		end
+		table.sort(list, function(a, b) return a.pr > b.pr end)
+
+		local lastKey, pend, pendN
+		local function keyOf(a)
+			return a.f .. ":" .. a.t .. ":" .. tostring(a.p)
+		end
+		local function steady(o)
+			local a = o and o[1]
+			if not a then return end
+			local k = keyOf(a)
+			if lastKey and k ~= lastKey then
+				local old
+				for _, c in ipairs(list) do
+					if keyOf(c) == lastKey then old = c break end
+				end
+				local new = list[1]
+				local big = old and new.r > 0 and old.r > 0 and (new.v - old.v) >= CFG.SWITCH_MARGIN
+				if pend == k then pendN = pendN + 1 else pend, pendN = k, 1 end
+				if not (big or pendN >= CFG.STABLE) then return end
+			end
+			lastKey, pend, pendN = k, nil, 0
+			emit(o)
+		end
+
+		local function pushUI(topUI, pvLine, roundLabel)
+			if not real or not topUI or not topUI[1] then return end
+			local best = list[1]
+			local sc = best and best.s or 0
+			local evalWhite = sc * tgt.turn
+			local evalMe = sc * (tgt.turn == tgt.color and 1 or -1)
+			UI.updateAnalysis(tgt, topUI, evalWhite, evalMe, topUI[1].mate, pvLine, STATE.lastOppReview)
+			UI.updatePerf(nps, roundLabel)
+		end
+
+		-- Opening Book
+		if CFG.BOOK_ENABLED and book and ply < CFG.OPENING_BOOK_DEPTH and real then
+			local picks = {}
+			for _, c in ipairs(list) do
+				if book.has(CHESS.after(tgt.board, c.f, c.t, c.p), -tgt.turn) then
+					picks[#picks + 1] = c
+				end
+			end
+			if #picks > 0 then
+				for _, c in ipairs(picks) do
+					c.s = scoreMove(c.m, 0.03)
+					c.v = c.s + c.b
+					c.r = 1
+				end
+				table.sort(picks, function(a, b) return a.v > b.v end)
+				local out, topUI = buildOutput(tgt, picks, true)
+				emit(out)
+				UI.setStatus("Chuẩn sách khai cuộc (Book)", Color3.fromRGB(213, 164, 125), "BOOK")
+				local sc = picks[1].s or 0
+				UI.updateAnalysis(tgt, topUI, sc * tgt.turn, sc * (tgt.turn == tgt.color and 1 or -1), nil, topUI[1] and topUI[1].san or "", STATE.lastOppReview)
+				UI.updatePerf(nps, "Book")
+				return out
+			end
+		end
+
+		-- Quick first pass
+		local raw, qsc = think(CFG.QUICK)
+		if raw and raw ~= 0 then
+			local f, t, p = RE.squares(raw)
+			for _, c in ipairs(list) do
+				if c.f == f and c.t == t and c.p == p then
+					c.s = qsc or 0
+					c.v = c.s + c.b
+					steady({ { f = f, t = t, p = p, kind = "best" } })
+					if real then
+						local evalMe = (qsc or 0) * (tgt.turn == tgt.color and 1 or -1)
+						if tgt.turn == tgt.color and STATE.prevEvalForOpp ~= nil then
+							STATE.lastOppReview = CHESS.classifyOppMove(evalMe - STATE.prevEvalForOpp)
+						end
+					end
+					break
+				end
+			end
+		end
+
+		local count = 0
+		for i = 1, 64 do
+			if (tgt.board[i] or 0) ~= 0 then count = count + 1 end
+		end
+		local solve = real and count <= CFG.SOLVE_PIECES
+		if solve then UI.setStatus("Chế độ giải tàn cuộc sâu!", Color3.fromRGB(27, 172, 166), "GIẢI TÀN") end
+
+		local rounds = solve and CFG.SOLVE_ROUNDS or (real and CFG.PHASE[phase] or CFG.ROUNDS)
+		local deadline = os.clock() + (solve and CFG.SOLVE_BUDGET or (real and CFG.BUDGET[phase] or 1e9))
+		local mult = 1
+		local out, topUI
+
+		for r, rd in ipairs(rounds) do
+			local ref = list[1].v
+			for i = 1, math.min(rd[1], #list) do
+				local c = list[i]
+				if r > 1 and c.v < ref - CFG.PRUNE then break end
+				if os.clock() > deadline and (r > 1 or i > 6) then break end
+				c.s = scoreMove(c.m, rd[2] * mult)
+				c.v = math.abs(c.s) < 29000 and (c.s + c.b) or c.s
+				c.r = r
+			end
+			table.sort(list, byScore)
+			out, topUI = buildOutput(tgt, list, false)
+			if r > 1 or not lastKey then steady(out) end
+			pushUI(topUI, nil, "Vòng " .. r .. "/" .. #rounds)
+
+			if r == 1 then
+				local close = 0
+				for i = 1, #list do
+					if list[i].r == 1 and list[i].v >= list[1].v - CFG.CLOSE then close = close + 1 end
+				end
+				if close >= 5 then mult = 1.35 elseif close <= 1 then mult = 0.7 end
+			end
+
+			local c1, c2 = list[1], list[2]
+			if c1.r == r and c1.s > 29800 then break end
+			if r >= 3 and c2 and c1.r == r and c1.v < 29000 and (c1.v - c2.v) >= CFG.DECISIVE then break end
+			if os.clock() > deadline then break end
+		end
+
+		-- Mini Alpha-Beta Verification
+		if real and CFG.MINI and miniOk and list[1].r > 0 and list[1].s < 29800 then
+			local castle, ep = CHESS.inferCastle(tgt.board), CHESS.inferEP(tgt)
+			for i = 1, math.min(CFG.MINI_N, #list) do
+				local c = list[i]
+				if c.r > 0 and math.abs(c.s) < 29000 then
+					local ms = MINI.scoreMove(tgt.board, tgt.turn, castle, ep, c.f, c.t, c.p, CFG.MINI_DEPTH, CFG.MINI_TIME)
+					if ms then
+						if ms < -29000 then
+							c.v = ms
+						elseif ms < c.s - CFG.MINI_TOL then
+							c.v = c.v - math.min(CFG.MINI_CAP, (c.s - ms - CFG.MINI_TOL) * 0.6)
+						end
+						c.r = #rounds + 1
+					end
+				end
+			end
+			table.sort(list, byScore)
+			out, topUI = buildOutput(tgt, list, false)
+			emit(out)
+			pushUI(topUI, nil, "Mini AI ✓")
+		end
+
+		-- Sacrifice / Risk Verification
+		if real and list[1].r > 0 and list[1].s < 29800 then
+			local top, risky = {}, false
+			for i = 1, math.min(CFG.VERIFY, #list) do
+				local c = list[i]
+				if c.r > 0 then
+					c.risk = CHESS.see(tgt.board, c.f, c.t) < 0 or CHESS.sacrifice(tgt, c)
+					if c.risk then risky = true end
+					top[#top + 1] = c
+				end
+			end
+			if risky then
+				for _, c in ipairs(top) do
+					c.s = scoreMove(c.m, CFG.VERIFY_TIME)
+					local pen = 0
+					if c.risk and math.abs(c.s) < 29000 then
+						pen = CFG.SAC_PENALTY
+						if CHESS.see(tgt.board, c.f, c.t) <= -3 then pen = pen + CFG.HANG_PENALTY end
+					end
+					c.v = math.abs(c.s) < 29000 and (c.s + c.b - pen) or c.s
+					c.r = #rounds + 1
+				end
+				table.sort(list, byScore)
+				out, topUI = buildOutput(tgt, list, false)
+				emit(out)
+				pushUI(topUI, nil, "Kiểm chứng ✓")
+			end
+		end
+
+		-- Opponent Threat Foresee
+		if real and CFG.FORESEE and list[1].r > 0 and list[1].s < 29800 then
+			local K = math.min(CFG.FORESEE_N, #list)
+			for i = 1, K do
+				local c = list[i]
+				if c.r > 0 and math.abs(c.s) < 29000 then
+					c.fs = foresee(tgt, c)
+					if c.fs then
+						if c.fs.score < -29000 then
+							c.v = c.fs.score
+						else
+							local gap = c.v - (c.fs.score + c.b)
+							if gap > CFG.FORESEE_TOL then
+								c.v = c.v - math.min(CFG.FORESEE_CAP, (gap - CFG.FORESEE_TOL) * 0.5)
+							end
+						end
+						c.r = #rounds + 2
+					end
+				end
+			end
+			table.sort(list, byScore)
+			out, topUI = buildOutput(tgt, list, false)
+			local fs = list[1].fs
+			if CFG.SHOW_THREAT and out[1] and fs then
+				local label = "?"
+				if fs.score < -29800 then
+					label = "-M" .. math.ceil((30001 + fs.score) / 2)
+				elseif fs.loss > 0 then
+					label = "-" .. fs.loss
+				end
+				out[#out + 1] = { f = fs.f, t = fs.t, p = fs.p, kind = "threat", label = label }
+			end
+			emit(out)
+		end
+
+		if solve and out and out[1] and list[1].r > 0 then
+			local v = list[1].s
+			out[1].verdict = v > CFG.WINNING and "W" or (v < CFG.LOSING and "L" or "D")
+			if topUI and topUI[1] then topUI[1].verdict = out[1].verdict end
+			emit(out)
+		end
+
+		-- Principal Variation Lookahead
+		local pvStr
+		if real and CFG.LOOK and out and out[1] and list[1].r > 0 then
+			local la = lookahead(tgt, list[1])
+			local v = la.score
+			out[1].verdict = v > CFG.WINNING and "W" or (v < CFG.LOSING and "L" or "D")
+			if topUI and topUI[1] then topUI[1].verdict = out[1].verdict end
+			pvStr = la.line
+			emit(out)
+		end
+
+		if real then
+			if tgt.turn ~= tgt.color and list[1] and list[1].r > 0 then
+				-- Remember our eval before opponent moves to grade opponent's next move
+				STATE.prevEvalForOpp = -(list[1].s or 0)
+			end
+			pushUI(topUI, pvStr, "Hoàn tất")
+			UI.setStatus(tgt.turn == tgt.color and "Đã tìm thấy nước tối ưu!" or "Đang chờ đối thủ đi...", Color3.fromRGB(129, 182, 76), PHASE_LABEL[phase])
+		end
+
+		return out
+	end
+
+	MINI.hook = nil
+	if CFG.MINI then
+		UI.setStatus("Đang kiểm tra Mini AI...", Color3.fromRGB(27, 172, 166), "KHỞI TẠO")
+		local okT, passed, why = pcall(MINI.selfTest, function() task.wait() end)
+		if okT and passed then
+			miniOk = true
+		else
+			warn("ChessHelper: Mini disabled, self-test failed: " .. tostring(okT and why or passed))
+		end
+	end
+	MINI.hook = slice
+	UI.setIdle()
+
+	RE.newGame()
+	local key, lastPly, ponder
+	while STATE.alive do
+		local good, err = pcall(function()
+			local s = api:Invoke("state")
+			if not (s and s.board and s.status == "playing") then
+				if key ~= nil then
+					key = nil
+					STATE.previewMove = nil
+					STATE.prevEvalForOpp = nil
+					STATE.lastOppReview = nil
+					DRAW.render(nil, nil)
+					UI.setIdle()
+				end
+				return
+			end
+
+			if not CFG.ENABLED then
+				key = nil
+				return
+			end
+
+			local ply = s.ply or 0
+			if s.id ~= STATE.lastGameId or (lastPly and ply < lastPly) then
+				RE.newGame()
+				STATE.lastGameId = s.id
+				STATE.prevEvalForOpp = nil
+				STATE.lastOppReview = nil
+				STATE.previewMove = nil
+			end
+			lastPly = ply
+
+			local k = s.id .. ":" .. ply
+			if k == key and not STATE.reanalyze then return end
+			local forced = STATE.reanalyze
+			STATE.reanalyze = false
+			STATE.previewMove = nil
+			DRAW.render(nil, s)
+			cur = s
+
+			local pc = ponder
+			ponder = nil
+			if not forced and pc and pc.done and pc.turn == s.turn and CHESS.sameBoard(pc.board, s.board) then
+				local hit = {}
+				for _, a in ipairs(pc.out or {}) do
+					if legal(a.f, a.t) then hit[#hit + 1] = a end
+				end
+				if #hit > 0 then
+					show(hit)
+					UI.setStatus("Trúng dự đoán (Ponder Hit)!", Color3.fromRGB(27, 172, 166), "PONDER")
+					key = k
+					return
+				end
+			end
+
+			local done, res = pcall(analyse, s, show, true)
+			if not done and res ~= STALE then warn("ChessHelper: " .. tostring(res)) end
+			if done or res ~= STALE then key = k end
+
+			if done and CFG.PONDER and s.turn ~= s.color and res and res[1] then
+				UI.setStatus("Đang nghĩ trước lượt đối thủ...", Color3.fromRGB(92, 139, 176), "PONDER")
+				local a = res[1]
+				local guess = { board = CHESS.after(s.board, a.f, a.t, a.p), turn = -s.turn }
+				ponder = guess
+				local ok2, e2 = pcall(analyse, {
+					board = guess.board, turn = guess.turn, color = s.color,
+					ply = ply + 1, last = { from = a.f, to = a.t },
+				}, function(l) guess.out = l end, false)
+				if ok2 then guess.done = true
+				elseif e2 ~= STALE then warn("ChessHelper: " .. tostring(e2)) end
+			end
+		end)
+		if not good then warn("ChessHelper: " .. tostring(err)) end
+		task.wait(CFG.POLL)
+	end
+end)
