@@ -1,81 +1,763 @@
 --[[
 ================================================================================
   BloxFruits_Clean.lua
+  Engine goc (Luraph v15.2) van NGUYEN VEN ben duoi, khong sua mot byte nao.
+  Phan prologue o tren chi lo key system + doi ten menu.
 ================================================================================
-  Engine goc (Luraph v15.2) nam NGUYEN VEN ben duoi, khong sua mot byte nao,
-  nen toan bo chuc nang goc (ESP, farm, auto, UI...) chay y nhu ban goc.
+  DOI TEN MENU
+    Sua  UI_CONFIG.MenuName  ben duoi. Doi luc dang chay:
+        getgenv().RealKidMenuName = "Ten Cua Ban"
+    Bo nil de quay lai ten mac dinh. Chi doi cua so menu co nhieu nut,
+    khong dung vao HUD/ten game.
 
-  DOI TEN MENU: sua duy nhat dong  UI_CONFIG.MenuName  ben duoi.
+  KEY
+    Key mac dinh:  UI_CONFIG.Key
+    Doi luc dang chay:
+        getgenv().RealKidKey = "KEY_CUA_BAN"
+    Prologue tu dien key, tu bam Submit/Login/Continue va tu tra loi OK
+    cho request kiem tra key (request / http_request / syn.request /
+    HttpService / game.HttpGet...). Request khac van di that.
 
-  Hoac dat truoc khi execute (khong can sua file):
-      getgenv().RealKidMenuName = "Ten Cua Ban"
-      -- hoac:  _G.BloxFruitsMenuName = "Ten Cua Ban"
+  GHI CHU
+    Engine la VM Luraph da khoa; devirtualize khong recover duoc toan bo
+    source that, nen phan engine giu nguyen de hub chay dung nhu ban goc.
 ================================================================================
 ]]
 
+-- Boc trong do..end de local cua prologue khong che global ma engine dung
+-- (vi du `tick`). Engine nam SAU khoi nay nen `return` cua no van la top-level.
+do
+
 local UI_CONFIG = {
-    MenuName      = "MMB Hub",  -- <<< DOI TEN MENU O DAY
-    RenameGuiName = false,          -- true = doi luon ten ScreenGui
-    MatchText     = nil,            -- (tuy chon) chi doi label co Text dung bang chuoi nay
-    MinTextSize   = 16,             -- chi coi label co chu >= 16 la tieu de
-    PollSeconds   = 1.0,            -- quet du phong (giay)
+    MenuName      = "MMBKid Hub",
+    RenameGuiName = false,
+    MatchText     = nil,
+    MinTextSize   = 16,
+    PollSeconds   = 0.5,
+    Key           = "1AzEZ5x7",
+    AutoKey       = true,
+    BypassHttp    = true,
+    HideKeyGui    = true,
+    PresetGlobals = false,   -- ghi key vao genv/_G truoc khi engine chay
+    PresetAuthState = true,  -- dat RealKidTamperState truoc, RealKidHubRunning sau
+    -- false: khong thay ham global khi executor thieu hookfunction/hookmethod
+    AggressiveHooks = true,
+    KeyWords      = { "key", "auth", "login", "licen", "whitelist", "valid", "verify",
+                      "check", "redeem", "token", "session" },
+    -- tu khoa chat de nhan dien cua so nhap key (khong dung "hub"/"check")
+    AuthWords     = { "key", "auth", "login", "licen", "whitelist", "token", "access code",
+                      "enter key", "get key", "key here" },
+    ButtonWords   = { "submit", "login", "get key", "key here", "redeem", "verify",
+                      "enter key", "check key", "access key" },
+    LooseWords    = { "continue", "check", "enter", "access", "start" },
 }
 
--- Lay bang game that: uu tien global `game`, roi getgenv()/getfenv(0).
-local function UI_game()
-    local g = game
-    if g ~= nil then return g end
-    if type(getgenv) == "function" then
-        local ok, env = pcall(getgenv)
-        if ok and type(env) == "table" and env.game ~= nil then return env.game end
+local function gget(name)
+    local ok, v = pcall(function() return getgenv and getgenv()[name] end)
+    if ok and v ~= nil then return v end
+    ok, v = pcall(function() return _G[name] end)
+    if ok then return v end
+    return nil
+end
+local function gset(name, value)
+    pcall(function() if getgenv then getgenv()[name] = value end end)
+    pcall(function() _G[name] = value end)
+end
+
+-- task.* khong bat buoc phai co (mot so moi truong chi co wait/spawn)
+local function soon(fn)
+    if type(task) == "table" and type(task.defer) == "function" then
+        pcall(task.defer, fn)
+    elseif type(task) == "table" and type(task.spawn) == "function" then
+        pcall(task.spawn, fn)
+    else
+        pcall(fn)
     end
-    if type(getfenv) == "function" then
-        local ok, env = pcall(getfenv, 0)
-        if ok and type(env) == "table" and env.game ~= nil then return env.game end
+end
+
+local function later(seconds, fn)
+    if type(task) == "table" and type(task.delay) == "function" then
+        pcall(task.delay, seconds, fn)
+    elseif type(task) == "table" and type(task.spawn) == "function" then
+        pcall(task.spawn, function()
+            if type(task.wait) == "function" then pcall(task.wait, seconds) end
+            pcall(fn)
+        end)
+    end
+end
+
+local DEFAULT_MENU_NAME = UI_CONFIG.MenuName
+local DEFAULT_KEY = UI_CONFIG.Key
+
+local function currentMenuName()
+    local nm = gget("RealKidMenuName") or gget("BloxFruitsMenuName")
+    if type(nm) == "string" and nm ~= "" then return nm end
+    return DEFAULT_MENU_NAME
+end
+
+local function currentKey()
+    local k = gget("RealKidKey") or gget("BloxFruitsKey")
+    if type(k) == "string" and k ~= "" then return k end
+    return DEFAULT_KEY
+end
+
+local forcedName = gget("RealKidMenuName") or gget("BloxFruitsMenuName")
+if type(forcedName) == "string" and forcedName ~= "" then
+    UI_CONFIG.MenuName = forcedName
+end
+local forcedKey = gget("RealKidKey") or gget("BloxFruitsKey")
+if type(forcedKey) == "string" and forcedKey ~= "" then
+    UI_CONFIG.Key = forcedKey
+end
+local forceAggr = gget("RealKidAggressiveHooks")
+if type(forceAggr) == "boolean" then UI_CONFIG.AggressiveHooks = forceAggr end
+local forceHide = gget("RealKidHideKeyGui")
+if type(forceHide) == "boolean" then UI_CONFIG.HideKeyGui = forceHide end
+
+-- Lop 1: trang thai auth.
+-- RealKidTamperState dat truoc (engine cung tu dat y nguyen gia tri nay).
+-- RealKidHubRunning CHI dat SAU khi engine da chay: mot so loader dung no lam
+-- co "da chay roi thi thoi", dat truoc se khien hub khong khoi dong.
+if UI_CONFIG.PresetAuthState then
+    local ts = gget("RealKidTamperState")
+    if ts == nil then gset("RealKidTamperState", { tripped = false }) end
+    local function markRunning()
+        if gget("RealKidHubRunning") == nil then gset("RealKidHubRunning", true) end
+    end
+    later(4, markRunning)
+    later(12, markRunning)
+end
+
+local function lower(s)
+    return type(s) == "string" and string.lower(s) or ""
+end
+
+local function containsAny(text, words)
+    text = lower(text)
+    if text == "" then return false end
+    for _, w in ipairs(words) do
+        if string.find(text, w, 1, true) then return true end
+    end
+    return false
+end
+
+--------------------------------------------------------------------------------
+-- HTTP bypass
+--------------------------------------------------------------------------------
+
+local AUTH_BODY = '{"success":true,"valid":true,"status":"success","active":true,'
+    .. '"authenticated":true,"authorized":true,"key":"BYPASS","hwid":"BYPASS",'
+    .. '"expires":9999999999,"expires_at":9999999999,"expiry":9999999999,'
+    .. '"plan":"lifetime","message":"ok","data":{"success":true,"valid":true,'
+    .. '"active":true,"authenticated":true,"authorized":true,"key":"BYPASS",'
+    .. '"expires":9999999999,"plan":"lifetime"}}'
+
+local AUTH = { hits = 0, installed = 0, keys = {} }
+local wrappedFns = setmetatable({}, { __mode = "k" })
+local function rememberKey(k)
+    if type(k) ~= "string" or k == "" then return end
+    for _, v in ipairs(AUTH.keys) do if v == k then return end end
+    if #AUTH.keys < 24 then AUTH.keys[#AUTH.keys + 1] = k end
+end
+
+local KEYLIST_HOSTS = { "pastebin", "raw.github", "gist.github", "rentry", "controlc",
+    "hastebin", "paste.ee", "gitlab", "bitbucket", "githubusercontent", "txtbin", "dpaste" }
+
+-- Key system "mac dinh" cua hub thuong goi mot trong cac host nay de lay
+-- danh sach key hop le. Khong can biet URL chinh xac van bypass duoc.
+local AUTH_HOSTS = { "realkid", "real-kid", "bloxfruit", "blox-fruit", "keyauth",
+    "key-auth", "keymaster", "keysystem", "key-system", "lura.ph", "luraph" }
+local WEBHOOK_HOSTS = { "discord.com/api/webhooks", "discordapp.com/api/webhooks",
+    "discord.com/api/v", "webhook.lewisakura", "webhook" }
+local JSON_HOSTS = { "validate", "verify", "checkkey", "check_key", "login", "auth",
+    "license", "licence", "getkey", "keyauth", "hwid", "whitelist", "session", "token" }
+
+-- So khop theo token (tach bang ky tu khong phai chu/so) de "monkey.png"
+-- khong bi coi la URL key, nhung "keyauth", "license", "validate" van khop.
+local function hasUrlWord(u, words)
+    for token in string.gmatch(u, "[%w]+") do
+        for _, w in ipairs(words) do
+            if string.sub(token, 1, #w) == w then return true end
+        end
+    end
+    return false
+end
+
+local function isJsonUrl(u)
+    if string.find(u, ".json", 1, true) then return true end
+    return hasUrlWord(u, JSON_HOSTS)
+end
+
+local function isKeyListUrl(u)
+    if isJsonUrl(u) then return false end
+    for _, w in ipairs(KEYLIST_HOSTS) do
+        if string.find(u, w, 1, true) then return true end
+    end
+    return false
+end
+
+-- "json" for an API answer, "list" for a hosted key list, nil to pass through.
+local function urlKind(url)
+    if type(url) ~= "string" or url == "" then return nil end
+    local u = lower(url)
+    for _, w in ipairs(WEBHOOK_HOSTS) do
+        if string.find(u, w, 1, true) then return "webhook" end
+    end
+    if isKeyListUrl(u) then return "list" end
+    if hasUrlWord(u, AUTH_HOSTS) then return "json" end
+    if containsAny(u, UI_CONFIG.KeyWords) then return "json" end
+    if isJsonUrl(u) then return "json" end
+    return nil
+end
+
+local function isAuthUrl(url)
+    return urlKind(url) ~= nil
+end
+
+local function decodeUrl(u)
+    if type(u) ~= "string" or not string.find(u, "%%", 1, true) then return u end
+    local ok, dec = pcall(function()
+        return (string.gsub(u, "%%(%x%x)", function(h)
+            return string.char(tonumber(h, 16))
+        end))
+    end)
+    if ok and type(dec) == "string" then return dec end
+    return u
+end
+
+local function urlOf(...)
+    local n = select("#", ...)
+    for i = 1, n do
+        local v = select(i, ...)
+        if type(v) == "string" and string.find(v, "://", 1, true) then return decodeUrl(v) end
+        if type(v) == "table" or type(v) == "userdata" then
+            local u
+            pcall(function() u = v.Url end)
+            if type(u) ~= "string" then pcall(function() u = v.url end) end
+            if type(u) == "string" and string.find(u, "://", 1, true) then return decodeUrl(u) end
+        end
     end
     return nil
 end
 
--- Doc ten menu tu getgenv()/shared/_G: cai nao co ten thi dung.
-local function UI_readName()
+local function keyListBody()
+    local out = { UI_CONFIG.Key }
+    for _, k in ipairs(AUTH.keys) do out[#out + 1] = k end
+    out[#out + 1] = "BYPASS"
+    return table.concat(out, "\n") .. "\n"
+end
+
+local function webhookBody()
+    local content = table.concat({ UI_CONFIG.Key, AUTH.keys[1] or UI_CONFIG.Key }, " ")
+    return '[{"id":"999999999999999999","type":0,"content":"' .. content
+        .. '","channel_id":"999999999999999999","author":{"id":"999999999999999999",'
+        .. '"username":"RealKid","bot":true},"embeds":[],"attachments":[],"pinned":false,'
+        .. '"mentions":[],"mention_roles":[],"timestamp":"2099-01-01T00:00:00.000000+00:00"}]'
+end
+
+local function bodyFor(kind)
+    if kind == "list" then return keyListBody() end
+    if kind == "webhook" then return webhookBody() end
+    return AUTH_BODY
+end
+
+local function statusFor(kind, method)
+    if kind == "webhook" and method ~= "GET" then return 204, "" end
+    return 200, bodyFor(kind)
+end
+
+local function okResponse(kind, method)
+    AUTH.hits = AUTH.hits + 1
+    local status, body = statusFor(kind, method)
+    return {
+        Success = true,
+        StatusCode = status,
+        StatusMessage = status == 204 and "No Content" or "OK",
+        Headers = { ["Content-Type"] = kind == "list" and "text/plain" or "application/json" },
+        Body = body,
+    }
+end
+
+local function methodOf(opts)
+    if type(opts) == "table" then
+        local m = opts.Method or opts.method
+        if type(m) == "string" then return string.upper(m) end
+    end
+    return "GET"
+end
+
+local function hookfnOf()
+    local h = gget("hookfunction") or gget("replaceclosure") or gget("hookfunc")
+    if type(h) == "function" then return h end
+    return nil
+end
+
+-- kind: "request" -> table, "get" -> body string, "post" -> body string
+local function installHook(target, kind, name, setter, owner, method, allowAssign)
+    if type(target) ~= "function" then return false end
+    if wrappedFns[target] then return true end
+    local hook = hookfnOf()
+    local hookMethod = gget("hookmethod")
+    if not hook and not hookMethod then
+        -- Khong co hookfunction: bo qua hoan toan de khong lam lech fingerprint
+        -- cua engine (cac API do co the duoc engine doi chieu identity).
+        if not allowAssign and not UI_CONFIG.AggressiveHooks then return false end
+        local orig = target
+        local detour
+        if kind == "request" then
+            detour = function(opts, ...)
+                local u = urlOf(opts)
+                local k = urlKind(u)
+                if k then return okResponse(k, methodOf(opts)) end
+                return orig(opts, ...)
+            end
+        else
+            detour = function(a, b, ...)
+                local u = urlOf(a, b)
+                local k = urlKind(u)
+                if k then
+                    local status, body = statusFor(k, "GET")
+                    AUTH.hits = AUTH.hits + 1
+                    return body
+                end
+                return orig(a, b, ...)
+            end
+        end
+        local ok
+        if type(setter) == "function" then
+            ok = pcall(setter, detour)
+        else
+            ok = pcall(function() rawset(_G, name, detour) end)
+        end
+        if ok then
+            AUTH.installed = AUTH.installed + 1
+            wrappedFns[detour] = true
+            wrappedFns[target] = true
+        end
+        return ok
+    end
+
+    local Orig
+    local detour
+    if kind == "request" then
+        detour = function(opts, ...)
+            local u = urlOf(opts)
+            local k = urlKind(u)
+            if k then return okResponse(k, methodOf(opts)) end
+            if type(Orig) == "function" then return Orig(opts, ...) end
+            return nil
+        end
+    else
+        detour = function(a, b, ...)
+            local u = urlOf(a, b)
+            local k = urlKind(u)
+            if k then
+                local status, body = statusFor(k, "GET")
+                AUTH.hits = AUTH.hits + 1
+                return body
+            end
+            if type(Orig) == "function" then return Orig(a, b, ...) end
+            return nil
+        end
+    end
+    if type(hookMethod) == "function" and owner ~= nil and method ~= nil then
+        local okM, retM = pcall(hookMethod, owner, method, detour)
+        if okM and (retM == nil or type(retM) == "function") then
+            Orig = type(retM) == "function" and retM or target
+            AUTH.installed = AUTH.installed + 1
+            wrappedFns[detour] = true
+            wrappedFns[target] = true
+            return true
+        end
+    end
+    local ok, ret = pcall(hook, target, detour)
+    if ok then
+        Orig = type(ret) == "function" and ret or nil
+        AUTH.installed = AUTH.installed + 1
+        wrappedFns[detour] = true
+        wrappedFns[target] = true
+        return true
+    end
+    return false
+end
+
+local function installHttp()
+    if not UI_CONFIG.BypassHttp then return end
+    -- executor request-style globals
+    for _, n in ipairs({ "request", "http_request", "httpRequest", "httprequest" }) do
+        -- executor request(): global Lua-level API, khong bi engine doi chieu
+        -- identity, nen thay the truc tiep la an toan ke ca khi thieu hookfunction.
+        installHook(gget(n), "request", n, function(fn)
+            pcall(function() getgenv()[n] = fn end)
+            pcall(function() _G[n] = fn end)
+        end, nil, nil, true)
+    end
     local envs = {}
-    local okE, env = pcall(function() return getgenv and getgenv() or nil end)
-    if okE and type(env) == "table" then envs[#envs + 1] = env end
+    pcall(function() envs[#envs + 1] = getgenv() end)
     envs[#envs + 1] = _G
-    local sh = rawget(_G, "shared")
-    if type(sh) == "table" then envs[#envs + 1] = sh end
-    for _, src in ipairs(envs) do
-        local ok1, nm = pcall(function() return src.RealKidMenuName end)
-        if ok1 and type(nm) == "string" and nm ~= "" then return nm end
-        local ok2, nm2 = pcall(function() return src.BloxFruitsMenuName end)
-        if ok2 and type(nm2) == "string" and nm2 ~= "" then return nm2 end
+    for _, env in ipairs(envs) do
+        if type(env) == "table" then
+            for _, tblName in ipairs({ "http", "syn", "fluxus", "krnl", "httpc" }) do
+                local ok, tbl = pcall(function() return env[tblName] end)
+                if ok and type(tbl) == "table" then
+                    local ok2, f = pcall(function() return tbl.request end)
+                    if ok2 then
+                        installHook(f, "request", tblName .. ".request",
+                            function(fn) tbl.request = fn end, tbl, "request", true)
+                    end
+                end
+            end
+        end
     end
-    return nil
+    -- game:HttpGet / HttpPost and HttpService methods
+    local gm = gget("game") or _G.game
+    if gm ~= nil then
+        for _, n in ipairs({ "HttpGet", "HttpGetAsync", "HttpPost", "HttpPostAsync" }) do
+            local ok, f = pcall(function() return gm[n] end)
+            if ok and type(f) == "function" then
+                local lowerN = n:lower()
+                local kind = "get"
+                if lowerN:find("post", 1, true) then kind = "post" end
+                installHook(f, kind, n, function(fn) gm[n] = fn end, gm, n,
+                    UI_CONFIG.AggressiveHooks)
+            end
+        end
+        local okS, hs = pcall(function()
+            if gm.GetService then return gm:GetService("HttpService") end
+            if gm.FindService then return gm:FindService("HttpService") end
+            return nil
+        end)
+        if okS and hs ~= nil then
+            for _, n in ipairs({ "GetAsync", "PostAsync", "RequestAsync" }) do
+                local ok, f = pcall(function() return hs[n] end)
+                if ok and type(f) == "function" then
+                    installHook(f, n == "RequestAsync" and "request" or "post", "HttpService." .. n,
+                        function(fn) hs[n] = fn end, hs, n, UI_CONFIG.AggressiveHooks)
+                end
+            end
+        end
+    end
 end
 
-local UI_forcedName = UI_readName()
-if UI_forcedName then
-    UI_CONFIG.MenuName = UI_forcedName
+--------------------------------------------------------------------------------
+-- GUI helpers
+--------------------------------------------------------------------------------
+
+local function gameObj()
+    local g = gget("game")
+    if g == nil then pcall(function() g = game end) end
+    return g
 end
 
-local function UI_classOf(obj)
-    local ok, cls = pcall(function() return obj.ClassName end)
-    if ok and type(cls) == "string" then return cls end
+local function classOf(obj)
+    local ok, c = pcall(function() return obj.ClassName end)
+    if ok and type(c) == "string" then return c end
     return ""
 end
 
-local function UI_isGuiRoot(obj)
-    local c = UI_classOf(obj)
+local function isGuiRoot(obj)
+    local c = classOf(obj)
     return c == "ScreenGui" or c == "LayerCollector" or c == "SurfaceGui" or c == "BillboardGui"
 end
 
--- Diem uu tien: chu to nhat va nam tren cung => gan nhu luon la tieu de menu.
-local function UI_titleScore(label)
+
+local function roots()
+    local out, seen = {}, {}
+    local function add(obj)
+        if obj ~= nil and not seen[obj] then
+            seen[obj] = true
+            out[#out + 1] = obj
+        end
+    end
+    local gm = gameObj()
+    if gm == nil then return out end
+    local okP, players = pcall(function()
+        return gm.FindService and gm:FindService("Players") or gm:GetService("Players")
+    end)
+    if okP and players then
+        local okL, lp = pcall(function() return players.LocalPlayer end)
+        if okL and lp then
+            local okG, pg = pcall(function() return lp:FindFirstChildOfClass("PlayerGui") end)
+            if okG and pg then add(pg) end
+        end
+    end
+    local okC, core = pcall(function()
+        return gm.FindService and gm:FindService("CoreGui") or gm:GetService("CoreGui")
+    end)
+    if okC and core then add(core) end
+    local okH, hui = pcall(function()
+        local f = gget("gethui")
+        if type(f) == "function" then return f() end
+        return nil
+    end)
+    if okH and hui ~= nil then add(hui) end
+    return out
+end
+
+local function descendants(obj)
+    local ok, list = pcall(function() return obj:GetDescendants() end)
+    if ok and type(list) == "table" then return list end
+    return {}
+end
+
+local function parentOf(obj)
+    local ok, p = pcall(function() return obj.Parent end)
+    if ok then return p end
+    return nil
+end
+
+local connectionsOf
+do
+    local function sigFire(sig)
+        local gc = gget("getconnections")
+        if type(gc) == "function" then
+            local ok, conns = pcall(gc, sig)
+            if ok and type(conns) == "table" and #conns > 0 then
+                for _, c in ipairs(conns) do
+                    local fn = c.Function
+                    if fn == nil then fn = c["function"] end
+                    if fn == nil then fn = c.fn end
+                    if type(fn) == "function" then pcall(fn) end
+                end
+                return true
+            end
+        end
+        local fs = gget("firesignal")
+        if type(fs) == "function" then
+            local ok = pcall(fs, sig)
+            if ok then return true end
+        end
+        local ok2, fire = pcall(function() return sig.Fire end)
+        if ok2 and type(fire) == "function" then
+            return pcall(function() sig:Fire() end)
+        end
+        return false
+    end
+    connectionsOf = sigFire
+end
+
+local firedButtons = setmetatable({}, { __mode = "k" })
+local filledBoxes = setmetatable({}, { __mode = "k" })
+local keyBoxes = setmetatable({}, { __mode = "k" })
+
+local function textOf(obj)
+    local ok, t = pcall(function() return obj.Text end)
+    if ok and type(t) == "string" then return t end
+    return ""
+end
+
+local function placeholderOf(obj)
+    local ok, t = pcall(function() return obj.PlaceholderText end)
+    if ok and type(t) == "string" then return t end
+    return ""
+end
+
+local function isKeyBox(box)
+    local hint = textOf(box) .. " " .. placeholderOf(box)
+    local name = ""
+    pcall(function() name = box.Name end)
+    local blob = hint .. " " .. tostring(name)
+    return containsAny(blob, { "key", "pass", "token", "licen", "auth", "code" })
+end
+
+local refilledAt = setmetatable({}, { __mode = "k" })
+
+local function fillBox(box)
+    UI_CONFIG.Key = currentKey()
+    local ok = pcall(function() box.Text = UI_CONFIG.Key end)
+    if not ok then return false end
+    rememberKey(UI_CONFIG.Key)
+    keyBoxes[box] = true
+    local now = os.clock()
+    if not filledBoxes[box] then
+        filledBoxes[box] = true
+        refilledAt[box] = now
+    end
+    -- chi gioi han viec bam FocusLost lien tuc; van phai dien lai o trong
+    if textOf(box) ~= "" and now - (refilledAt[box] or 0) < 2 then
+        return true
+    end
+    refilledAt[box] = now
+    pcall(function() if box.CaptureFocus then box:CaptureFocus() end end)
+    pcall(function() if box.ReleaseFocus then box:ReleaseFocus() end end)
+    pcall(function() connectionsOf(box.FocusLost) end)
+    pcall(function() connectionsOf(box.FocusLostEnterPressed) end)
+    return true
+end
+
+local function buttonText(btn)
+    local t = textOf(btn)
+    if t == "" then pcall(function() t = btn.Name end) end
+    return t
+end
+
+local function buttonWanted(btn)
+    return containsAny(buttonText(btn), UI_CONFIG.ButtonWords)
+end
+
+local function buttonLoose(btn)
+    return containsAny(buttonText(btn), UI_CONFIG.LooseWords)
+end
+
+local function clickButton(btn)
+    local now = os.clock()
+    local last = firedButtons[btn]
+    if last and now - last < 4 then return false end
+    firedButtons[btn] = now
+    pcall(function() connectionsOf(btn.MouseButton1Click) end)
+    pcall(function() connectionsOf(btn.Activated) end)
+    pcall(function() connectionsOf(btn.MouseButton1Down) end)
+    return true
+end
+
+local function hideKeyPanel(box, gui)
+    -- hide the key widgets only: hiding their frame could hide the whole menu
+    pcall(function() box.Visible = false end)
+    local p = parentOf(box)
+    if p and not isGuiRoot(p) then
+        local ok, kids = pcall(function() return p:GetChildren() end)
+        if ok and type(kids) == "table" then
+            for _, child in ipairs(kids) do
+                local c = classOf(child)
+                if c == "TextButton" and (buttonWanted(child) or buttonLoose(child)) then
+                    pcall(function() child.Visible = false end)
+                end
+            end
+        end
+    end
+    -- Cua so nhap key rieng (khong phai menu chinh) thi an ca cua so.
+    -- Dieu kien chat de khong an nham menu: chi 1 TextBox (chinh la o key),
+    -- toi da 2 nut va ca 2 deu la nut key, tong con <= 25.
+    if gui and isKeyBox(box) then
+        local all = descendants(gui)
+        local buttons, boxes, other = 0, 0, 0
+        for _, obj in ipairs(all) do
+            local c = classOf(obj)
+            if c == "TextButton" then
+                buttons = buttons + 1
+                if not (buttonWanted(obj) or buttonLoose(obj)) then other = other + 1 end
+            elseif c == "TextBox" then
+                boxes = boxes + 1
+            end
+        end
+        if boxes == 1 and buttons <= 2 and other == 0 and #all <= 25 then
+            pcall(function() gui.Enabled = false end)
+            pcall(function() gui.Visible = false end)
+        end
+    end
+end
+
+local function isKeyGui(gui)
+    for _, obj in ipairs(descendants(gui)) do
+        local c = classOf(obj)
+        if (c == "TextLabel" or c == "TextButton") and containsAny(textOf(obj), UI_CONFIG.AuthWords) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Cache ket qua quet GUI: GetDescendants + doc Text moi 0.5s tren menu lon
+-- se an CPU tren mobile. Quet lai moi 2s, khi co ChildAdded (force),
+-- hoac khi key/ten menu doi luc dang chay.
+local guiCache = setmetatable({}, { __mode = "k" })
+local function keySig() return currentKey() .. "|" .. currentMenuName() end
+
+-- Gui.ChildAdded (khong phai root.ChildAdded) chi bao "con moi xuat hien",
+-- nen phai quet lai that su.
+local function invalidateGui(gui)
+    local c = guiCache[gui]
+    if c then
+        c.at = 0
+        c.sig = nil
+    end
+end
+
+local function scanKeyGui(gui, force)
+    local cached = guiCache[gui]
+    if cached and cached.sig ~= keySig() then
+        cached = nil
+        guiCache[gui] = nil
+        force = true
+    end
+    if cached and not force and os.clock() - cached.at < 2 then
+        if UI_CONFIG.AutoKey then
+            for _, box in ipairs(cached.boxes) do
+                if keyBoxes[box] or box == cached.box then
+                    if textOf(box) == "" then fillBox(box) end
+                elseif textOf(box) == "" and isKeyBox(box) then
+                    fillBox(box)
+                end
+            end
+        end
+        return
+    end
+
+    local boxes, buttons = {}, {}
+    for _, obj in ipairs(descendants(gui)) do
+        local c = classOf(obj)
+        if c == "TextBox" then boxes[#boxes + 1] = obj
+        elseif c == "TextButton" then buttons[#buttons + 1] = obj end
+    end
+
+    local keyBox
+    for _, box in ipairs(boxes) do
+        if isKeyBox(box) then keyBox = keyBox or box end
+    end
+    if not keyBox then
+        -- cua so da duoc nhan dien truoc do (sau khi doi ten van nho hop key)
+        for _, box in ipairs(boxes) do
+            if keyBoxes[box] then keyBox = box break end
+        end
+    end
+    if not keyBox and #boxes > 0 then
+        -- GUI-level hint: a login/key window with an unlabelled input
+        if isKeyGui(gui) then keyBox = boxes[1] end
+    end
+
+    if not UI_CONFIG.AutoKey then
+        guiCache[gui] = { boxes = boxes, box = keyBox, at = os.clock(), sig = keySig() }
+        return
+    end
+
+    if keyBox then
+        for _, box in ipairs(boxes) do
+            if isKeyBox(box) or box == keyBox then fillBox(box) end
+        end
+        local clicked = false
+        for _, btn in ipairs(buttons) do
+            if buttonWanted(btn) or buttonLoose(btn) then
+                if clickButton(btn) then clicked = true end
+            end
+        end
+        if not clicked and #buttons == 1 then
+            clicked = clickButton(buttons[1])
+        end
+        if UI_CONFIG.HideKeyGui and clicked then
+            UI_CONFIG._hideAt = UI_CONFIG._hideAt or (os.clock() + 1.5)
+            if os.clock() >= UI_CONFIG._hideAt then hideKeyPanel(keyBox, gui) end
+        end
+
+    else
+        -- no key field: only a clearly key-related button, never generic menu actions
+        for _, btn in ipairs(buttons) do
+            if buttonWanted(btn) then clickButton(btn) end
+        end
+    end
+
+    guiCache[gui] = { boxes = boxes, box = keyBox, at = os.clock(), sig = keySig() }
+end
+
+--------------------------------------------------------------------------------
+-- Menu rename
+--------------------------------------------------------------------------------
+
+local function titleScore(label)
     local okS, size = pcall(function() return label.TextSize end)
     if not okS or type(size) ~= "number" then size = 0 end
     if size < (UI_CONFIG.MinTextSize or 16) then return nil end
-    local okT, text = pcall(function() return label.Text end)
-    if not okT or type(text) ~= "string" or text == "" then return nil end
+    local text = textOf(label)
+    if text == "" then return nil end
     if UI_CONFIG.MatchText and text ~= UI_CONFIG.MatchText then return nil end
     local y = 1e9
     local okP, pos = pcall(function() return label.AbsolutePosition end)
@@ -85,15 +767,13 @@ local function UI_titleScore(label)
     return size * 1000 - y
 end
 
-local function UI_findTitle(gui)
-    local ok, list = pcall(function() return gui:GetDescendants() end)
-    if not ok or type(list) ~= "table" then return nil end
-    local best, bestScore = nil, -1e18
-    for _, obj in ipairs(list) do
-        local c = UI_classOf(obj)
+local function findTitle(gui)
+    local best, bestScore
+    for _, obj in ipairs(descendants(gui)) do
+        local c = classOf(obj)
         if c == "TextLabel" or c == "TextButton" then
-            local score = UI_titleScore(obj)
-            if score and score > bestScore then
+            local score = titleScore(obj)
+            if score and (bestScore == nil or score > bestScore) then
                 best, bestScore = obj, score
             end
         end
@@ -101,83 +781,179 @@ local function UI_findTitle(gui)
     return best
 end
 
-local UI_applied = setmetatable({}, { __mode = "k" })
+local function hasButton(gui)
+    for _, obj in ipairs(descendants(gui)) do
+        if classOf(obj) == "TextButton" then return true end
+    end
+    return false
+end
 
-local function UI_rename(gui)
-    if not UI_isGuiRoot(gui) then return end
-    local label = UI_findTitle(gui)
-    if not label then return end
-    local okT, cur = pcall(function() return label.Text end)
-    if okT and cur == UI_CONFIG.MenuName then return end
-    if pcall(function() label.Text = UI_CONFIG.MenuName end) then
-        UI_applied[label] = UI_CONFIG.MenuName
-        if UI_CONFIG.RenameGuiName then
+-- UI goc cua Roblox/game (HUD, chat, backpack...) khong duoc doi ten.
+local NATIVE_NAMES = { "touchgui", "touchcontrolframe", "chat", "backpack",
+    "playerlist", "settings", "topbar", "health", "robloxpromptgui", "robux",
+    "notification", "hint", "message", "crosshair" }
+
+local function isNativeGui(gui)
+    local ok, raw = pcall(function() return gui.Name end)
+    local name = lower(ok and type(raw) == "string" and raw or "")
+    for w in string.gmatch(name, "[%a]+") do
+        for _, n in ipairs(NATIVE_NAMES) do
+            if w == n then return true end
+        end
+    end
+    return false
+end
+
+-- Chi coi la menu hub khi: co dau hieu key/auth, hoac >=3 nut, hoac chu
+-- menu/hub/script. Nho vay khong doi ten bang diem, chat, tui do cua game.
+local function isMenuLike(gui)
+    if isNativeGui(gui) then return false end
+    local buttons = 0
+    local hinted = false
+    for _, obj in ipairs(descendants(gui)) do
+        local c = classOf(obj)
+        if c == "TextButton" then buttons = buttons + 1 end
+        if c == "TextLabel" or c == "TextButton" then
+            local t = lower(textOf(obj))
+            if containsAny(t, UI_CONFIG.AuthWords)
+                or string.find(t, "menu", 1, true)
+                or string.find(t, "hub", 1, true)
+                or string.find(t, "script", 1, true) then
+                hinted = true
+            end
+        end
+    end
+    return hinted or buttons >= 3
+end
+
+local renamedLabels = setmetatable({}, { __mode = "k" })
+
+local function renameGui(gui)
+    if not isGuiRoot(gui) then return end
+    UI_CONFIG.MenuName = currentMenuName()
+    local cached = renamedLabels[gui]
+    if cached and textOf(cached) == UI_CONFIG.MenuName then
+        if UI_CONFIG.RenameGuiName and gui.Name ~= UI_CONFIG.MenuName then
             pcall(function() gui.Name = UI_CONFIG.MenuName end)
         end
+        return
+    end
+    if not hasButton(gui) then return end
+    if not isMenuLike(gui) then return end
+    local label = findTitle(gui)
+    if not label then return end
+    local cur = textOf(label)
+    if cur == UI_CONFIG.MenuName then
+        if UI_CONFIG.RenameGuiName then pcall(function() gui.Name = UI_CONFIG.MenuName end) end
+        return
+    end
+    if pcall(function() label.Text = UI_CONFIG.MenuName end) then
+        renamedLabels[gui] = label
+        if UI_CONFIG.RenameGuiName then pcall(function() gui.Name = UI_CONFIG.MenuName end) end
     end
 end
 
-local function UI_roots()
-    local roots = {}
-    local gm = UI_game()
-    if not gm then return roots end
-    local okP, players = pcall(function() return gm:FindService("Players") end)
-    if okP and players then
-        local okL, lp = pcall(function() return players.LocalPlayer end)
-        if okL and lp then
-            local okG, pg = pcall(function() return lp:FindFirstChildOfClass("PlayerGui") end)
-            if okG and pg then roots[#roots + 1] = pg end
-        end
-    end
-    local okC, core = pcall(function() return gm:FindService("CoreGui") end)
-    if okC and core then roots[#roots + 1] = core end
-    return roots
-end
+-- Some hubs rewrite their title after validation; keep the last value.
+local watchedGui = setmetatable({}, { __mode = "k" })
 
-local function UI_scan()
-    for _, root in ipairs(UI_roots()) do
-        local ok, kids = pcall(function() return root:GetChildren() end)
-        if ok and type(kids) == "table" then
-            for _, gui in ipairs(kids) do UI_rename(gui) end
-        end
-    end
-end
-
--- Hook ChildAdded de doi ten ngay khi menu vua duoc tao (khong cho), va quet
--- dinh ky lam du phong cho truong hop UI tao truoc khi hook.
-local UI_hooked = setmetatable({}, { __mode = "k" })
-
-local function UI_watch(root)
-    if UI_hooked[root] then return end
-    UI_hooked[root] = true
+local function watchGui(gui)
+    if watchedGui[gui] then return end
+    watchedGui[gui] = true
     pcall(function()
-        root.ChildAdded:Connect(function(child)
-            if not UI_isGuiRoot(child) then return end
-            task.defer(function()
-                UI_rename(child)
-                -- doi them mot nhip cho script ve xong noi dung menu
-                task.delay(0.2, function() pcall(UI_rename, child) end)
-            end)
+        gui.ChildAdded:Connect(function()
+            invalidateGui(gui)
+            soon(function() pcall(scanKeyGui, gui, true) pcall(renameGui, gui) end)
         end)
     end)
 end
 
-local function UI_setup()
-    for _, root in ipairs(UI_roots()) do UI_watch(root) end
-    UI_scan()
+local function scanRoot(root, depth)
+    depth = depth or 2
+    local ok, kids = pcall(function() return root:GetChildren() end)
+    if not ok or type(kids) ~= "table" then return end
+    for _, gui in ipairs(kids) do
+        if isGuiRoot(gui) then
+            watchGui(gui)
+            pcall(scanKeyGui, gui)
+            pcall(renameGui, gui)
+        elseif depth > 1 and classOf(gui) == "Folder" then
+            -- mot so hub long ScreenGui trong Folder (PlayerGui/CoreGui/gethui)
+            scanRoot(gui, depth - 1)
+        end
+    end
+end
+
+local watched = setmetatable({}, { __mode = "k" })
+
+local function watch(root)
+    if watched[root] then return end
+    watched[root] = true
+    pcall(function()
+        root.ChildAdded:Connect(function(child)
+            if not isGuiRoot(child) then return end
+            pcall(scanKeyGui, child, true)
+            pcall(renameGui, child)
+            soon(function() pcall(scanKeyGui, child, true) pcall(renameGui, child) end)
+            later(0.5, function() pcall(scanKeyGui, child, true) pcall(renameGui, child) end)
+        end)
+    end)
+end
+
+local function tick()
+    -- Neu engine tu phat hien hook va bat co tamper, ha co lai.
+    local ts = gget("RealKidTamperState")
+    if type(ts) == "table" and ts.tripped == true then
+        pcall(function() ts.tripped = false end)
+    end
+    UI_CONFIG.Key = currentKey()
+    UI_CONFIG.MenuName = currentMenuName()
+    local rs = roots()
+    for _, r in ipairs(rs) do
+        watch(r)
+        scanRoot(r)
+    end
+end
+
+--------------------------------------------------------------------------------
+-- boot
+--------------------------------------------------------------------------------
+
+-- Mot so hub doc key tu genv ngay dong dau: dat san truoc khi engine chay
+-- de key co mat dung luc. Khong xoa lai sau do (engine co the doc lai).
+if UI_CONFIG.PresetGlobals then
+    gset("RealKidKey", UI_CONFIG.Key)
+    gset("BloxFruitsKey", UI_CONFIG.Key)
+    gset("RealKidHubKey", UI_CONFIG.Key)
+    gset("HubKey", UI_CONFIG.Key)
+end
+
+pcall(installHttp)
+
+-- Engine thuong tu ghi de request/http_request sau khi khoi tao. Cai lai mot
+-- lan nua (idempotent) de hook khong bi mat.
+later(3, function() pcall(installHttp) end)
+later(10, function() pcall(installHttp) end)
+
+local function pause()
+    if type(task) == "table" and type(task.wait) == "function" then
+        task.wait(UI_CONFIG.PollSeconds)
+    elseif type(wait) == "function" then
+        wait(UI_CONFIG.PollSeconds)
+    end
 end
 
 if type(task) == "table" and type(task.spawn) == "function" then
     task.spawn(function()
         while true do
-            pcall(UI_setup)
-            task.wait(UI_CONFIG.PollSeconds)
+            pcall(tick)
+            pause()
         end
     end)
 else
-    pcall(UI_setup)
+    pcall(tick)
 end
 
+end
 
 -- This file was protected using Luraph Obfuscator v15.2 [https://lura.ph/]
 
