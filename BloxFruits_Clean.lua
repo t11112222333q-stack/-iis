@@ -62,6 +62,7 @@ end
 local function gset(name, value)
     pcall(function() if getgenv then getgenv()[name] = value end end)
     pcall(function() _G[name] = value end)
+    pcall(function() if type(shared) == "table" then shared[name] = value end end)
 end
 
 -- task.* khong bat buoc phai co (mot so moi truong chi co wait/spawn)
@@ -96,7 +97,10 @@ local function currentMenuName()
 end
 
 local function currentKey()
-    local k = gget("RealKidKey") or gget("BloxFruitsKey")
+    local k = gget("RealKidKey") or gget("BloxFruitsKey") or gget("BloxFruitsKeyKey")
+    if type(k) ~= "string" then
+        pcall(function() if type(shared) == "table" then k = shared.RealKidKey end end)
+    end
     if type(k) == "string" and k ~= "" then return k end
     return DEFAULT_KEY
 end
@@ -111,6 +115,8 @@ if type(forcedKey) == "string" and forcedKey ~= "" then
 end
 local forceAggr = gget("RealKidAggressiveHooks")
 if type(forceAggr) == "boolean" then UI_CONFIG.AggressiveHooks = forceAggr end
+local forceBypass = gget("RealKidBypassHttp")
+if type(forceBypass) == "boolean" then UI_CONFIG.BypassHttp = forceBypass end
 local forceHide = gget("RealKidHideKeyGui")
 if type(forceHide) == "boolean" then UI_CONFIG.HideKeyGui = forceHide end
 
@@ -188,9 +194,36 @@ local function isJsonUrl(u)
     return hasUrlWord(u, JSON_HOSTS)
 end
 
+-- Host thuong chua CODE chu khong phai danh sach key. Tren cac host nay chi
+-- coi la key list khi duong dan co tu khoa key/license..., con lai de di that
+-- (neu khong hub se nhan ve danh sach key thay vi module va bao
+-- "HubModule nao encontrado").
+local CODE_HOSTS = { "raw.githubusercontent", "githubusercontent", "gist.githubusercontent",
+    "gitlab.com", "bitbucket.org", "jsdelivr", "statically" }
+local KEY_PATH_WORDS = { "key", "keys", "license", "licence", "whitelist", "auth" }
+
 local function isKeyListUrl(u)
     if isJsonUrl(u) then return false end
+    local listed = false
     for _, w in ipairs(KEYLIST_HOSTS) do
+        if string.find(u, w, 1, true) then listed = true break end
+    end
+    if not listed then return false end
+    for _, w in ipairs(CODE_HOSTS) do
+        if string.find(u, w, 1, true) then
+            return hasUrlWord(u, KEY_PATH_WORDS)
+        end
+    end
+    return true
+end
+
+-- URL tai module/script cua hub: KHONG duoc gia lam JSON key, neu khong
+-- loadstring se nhan JSON va bao "HubModule nao encontrado".
+local SCRIPT_HINTS = { "hubmodule", "hub_module", "/modules/", "/module/",
+    "/scripts/", "/script/", "loader", ".lua", ".luau", ".rbxm", ".rbxmx", ".src" }
+
+local function isScriptUrl(u)
+    for _, w in ipairs(SCRIPT_HINTS) do
         if string.find(u, w, 1, true) then return true end
     end
     return false
@@ -200,6 +233,7 @@ end
 local function urlKind(url)
     if type(url) ~= "string" or url == "" then return nil end
     local u = lower(url)
+    if isScriptUrl(u) then return nil end
     for _, w in ipairs(WEBHOOK_HOSTS) do
         if string.find(u, w, 1, true) then return "webhook" end
     end
@@ -308,19 +342,20 @@ local function installHook(target, kind, name, setter, owner, method, allowAssig
             detour = function(opts, ...)
                 local u = urlOf(opts)
                 local k = urlKind(u)
-                if k then return okResponse(k, methodOf(opts)) end
-                return orig(opts, ...)
+                if not k then return orig(opts, ...) end
+                return okResponse(k, methodOf(opts))
             end
         else
             detour = function(a, b, ...)
                 local u = urlOf(a, b)
                 local k = urlKind(u)
-                if k then
-                    local status, body = statusFor(k, "GET")
-                    AUTH.hits = AUTH.hits + 1
-                    return body
-                end
-                return orig(a, b, ...)
+                if not k then return orig(a, b, ...) end
+                -- Key list (pastebin...) va API that: gia ngay de key khong bi
+                -- chan boi mang. Host code (GitHub raw...) da bi loai o
+                -- isKeyListUrl nen khong con bi tra ve danh sach key.
+                local status, body = statusFor(k, "GET")
+                AUTH.hits = AUTH.hits + 1
+                return body
             end
         end
         local ok
@@ -343,21 +378,24 @@ local function installHook(target, kind, name, setter, owner, method, allowAssig
         detour = function(opts, ...)
             local u = urlOf(opts)
             local k = urlKind(u)
-            if k then return okResponse(k, methodOf(opts)) end
+            if not k then
+                if type(Orig) == "function" then return Orig(opts, ...) end
+                return nil
+            end
             if type(Orig) == "function" then return Orig(opts, ...) end
-            return nil
+            return okResponse(k, methodOf(opts))
         end
     else
         detour = function(a, b, ...)
             local u = urlOf(a, b)
             local k = urlKind(u)
-            if k then
-                local status, body = statusFor(k, "GET")
-                AUTH.hits = AUTH.hits + 1
-                return body
+            if not k then
+                if type(Orig) == "function" then return Orig(a, b, ...) end
+                return nil
             end
-            if type(Orig) == "function" then return Orig(a, b, ...) end
-            return nil
+            local status, body = statusFor(k, "GET")
+            AUTH.hits = AUTH.hits + 1
+            return body
         end
     end
     if type(hookMethod) == "function" and owner ~= nil and method ~= nil then
@@ -647,6 +685,56 @@ local function hideKeyPanel(box, gui)
     end
 end
 
+-- Hub Lua (khong phai Luraph) hay hien cua so loi "HubModule nao encontrado"
+-- voi nut "Tentar Novamente". Khi gap, tu bam lai nut do 1-2 lan de hub
+-- thu tai module lai (sau khi URL module khong con bi spoof thanh key list).
+local RETRY_SIGNS = { "nao encontrado", "nao foi encontrado", "module nao", "hubmodule",
+    "erro ao", "ocorreu um erro", "tente novamente", "tentar novamente", "recarregar",
+    "reiniciar", "module not found", "load failed", "failed to load" }
+local RETRY_BUTTONS = { "tentar novamente", "tente novamente", "reiniciar", "recarregar",
+    "retry", "reload", "refresh" }
+local retryScheduled = setmetatable({}, { __mode = "k" })
+
+local function looksLikeRetryGui(gui)
+    local blob = ""
+    -- chi doc text cua cua so nho; menu lon khong the nao la cua so loi
+    for _, obj in ipairs(descendants(gui)) do
+        local c = classOf(obj)
+        if c == "TextLabel" or c == "TextButton" then blob = blob .. " " .. textOf(obj) end
+        if #blob > 4000 then return false end
+    end
+    blob = lower(blob)
+    if blob == "" then return false end
+    for _, w in ipairs(RETRY_SIGNS) do
+        if string.find(blob, w, 1, true) then return true end
+    end
+    return false
+end
+
+local function clickRetryLater(btn)
+    local tries = 0
+    local function once()
+        if tries >= 2 then return end
+        tries = tries + 1
+        pcall(function() connectionsOf(btn.MouseButton1Click) end)
+        if tries < 2 then later(4, once) end
+    end
+    later(2, once)
+end
+
+local function hookRetryGui(gui)
+    if not isGuiRoot(gui) then return end
+    if retryScheduled[gui] then return end
+    if not looksLikeRetryGui(gui) then return end
+    retryScheduled[gui] = true
+    for _, obj in ipairs(descendants(gui)) do
+        if classOf(obj) == "TextButton" and containsAny(textOf(obj), RETRY_BUTTONS) then
+            clickRetryLater(obj)
+            break
+        end
+    end
+end
+
 local function isKeyGui(gui)
     for _, obj in ipairs(descendants(gui)) do
         local c = classOf(obj)
@@ -876,6 +964,7 @@ local function scanRoot(root, depth)
             watchGui(gui)
             pcall(scanKeyGui, gui)
             pcall(renameGui, gui)
+            pcall(hookRetryGui, gui)
         elseif depth > 1 and classOf(gui) == "Folder" then
             -- mot so hub long ScreenGui trong Folder (PlayerGui/CoreGui/gethui)
             scanRoot(gui, depth - 1)
@@ -893,6 +982,7 @@ local function watch(root)
             if not isGuiRoot(child) then return end
             pcall(scanKeyGui, child, true)
             pcall(renameGui, child)
+            pcall(hookRetryGui, child)
             soon(function() pcall(scanKeyGui, child, true) pcall(renameGui, child) end)
             later(0.5, function() pcall(scanKeyGui, child, true) pcall(renameGui, child) end)
         end)
