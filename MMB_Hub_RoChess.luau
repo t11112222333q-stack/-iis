@@ -1192,11 +1192,6 @@ local function fn_12705080(...)
         km = { Title = "MIỄN PHÍ", Icon = "badge-check", Color = sm, Border = true }
         fm = up_033:Tag(km)
         Ym = {}
-        sm = up_032("house", "home")
-        mm = Color3.fromHex("#FF8200")
-        Gm = { Title = "Trang chủ", Icon = sm, IconColor = mm, IconShape = "Circle" }
-        Jm = up_033:Tab(Gm)
-        Ym.Home = Jm
         sm = up_032("crown", "house")
         mm = Color3.fromHex("#FF8200")
         Gm = { Title = "Chính", Icon = sm, IconColor = mm, IconShape = "Circle" }
@@ -1269,75 +1264,6 @@ local function fn_12705080(...)
         end
         up_034 = Gm
         up_035 = Bm
-        hm = Ym.Home
-        Bm = km(hm, "Đã vá - v1.1 (mới nhất)", "wrench")
-        hm = Bm.Paragraph
-        Cm = {
-          Title = "Bản dựng này là mới nhất",
-          Desc = "RoChess v1.1 đã được vá cho bản cập nhật mới nhất của game. Nếu bạn đang dùng v1.0 và bị lỗi không đi được quân, hãy cập nhật lên bản này."
-        }
-        hm = hm(Bm, Cm)
-        hm = Bm.Paragraph
-        Cm = {
-          Title = "Vì sao v1.0 ngừng hoạt động",
-          Desc = "Bản cập nhật gần đây đã thay đổi cách client gửi nước đi. Mỗi nước đi giờ được đóng gói theo khóa phiên (session key) và gửi qua remote đổi tên sau mỗi bản build. Tin nhắn nước đi cũ không còn được server chấp nhận, khiến v1.0 vẫn tính nước nhưng không thể gửi đi."
-        }
-        hm = hm(Bm, Cm)
-        hm = Bm.Paragraph
-        Cm = {
-          Title = "Thay đổi ở bản v1.1",
-          Desc = "Nước đi hiện đi qua chính bộ xử lý của client, để game tự tạo payload nên script không còn phụ thuộc tên remote hay định dạng gói tin. Đã sửa: thế cờ ban đầu được đọc từ session engine (vốn bị nil trên object phiên ở bản này). Bổ sung chọn engine kèm dự phòng, độ trễ nước đi và tự tìm trận theo luồng gốc của game."
-        }
-        hm = hm(Bm, Cm)
-        hm = Bm.Paragraph
-        Cm = {
-          Title = "Lưu ý",
-          Desc = "Game có thể thay đổi cơ chế này bất cứ lúc nào. Bạn tự chịu trách nhiệm khi sử dụng tính năng tự động chơi."
-        }
-        hm = hm(Bm, Cm)
-        Cm = Ym.Home
-        hm = km(Cm, "Script Miễn Phí 100%", "shield-check")
-        Cm = hm.Paragraph
-        lm = {
-          Title = "Script này hoàn toàn miễn phí",
-          Desc = "Không hệ thống key, không thu phí, không đăng ký trả tiền. Script chưa bao giờ và sẽ không bao giờ bị bán."
-        }
-        Cm = Cm(hm, lm)
-        Cm = hm.Paragraph
-        lm = {
-          Title = "Thấy bản bắt nhập key? Đó là giả mạo",
-          Desc = "Nếu ai đó đòi bạn key, tiền hoặc làm nhiệm vụ để dùng script này thì đó là bản giả. Đừng trả tiền và đừng nhập thông tin cá nhân. Chỉ tin tưởng các liên kết chính thức bên dưới."
-        }
-        Cm = Cm(hm, lm)
-        lm = Ym.Home
-        Cm = km(lm, "Liên kết chính thức", "link")
-        lm = Cm.Group
-        lm = lm(Cm)
-        sm = lm.Button
-        pm = function()
-          local Z
-          Z = up_035("YouTube", up_001)
-        end
-        Wm = {
-          Title = "YouTube",
-          Desc = "Ransblox Scripts - đăng ký để xem thêm script",
-          Icon = "youtube",
-          Color = "Red",
-          Callback = pm
-        }
-        sm = sm(lm, Wm)
-        sm = lm.Button
-        Rm = function()
-          local Z
-          Z = up_035("Trang web", up_002)
-        end
-        Wm = {
-          Title = "Trang web",
-          Desc = "ransblox.net - kho script & trang yêu cầu",
-          Icon = "globe",
-          Callback = Rm
-        }
-        sm = sm(lm, Wm)
         Wm = Ym.Auto
         sm = fm(Wm, "Tự động chơi", "crown")
         am = function(p1, p2, p3, p4, p5, p6)
