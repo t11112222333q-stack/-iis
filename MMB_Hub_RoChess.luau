@@ -28,6 +28,7 @@ local function fn_12705080(...)
   local N3, O3, P, Pm, Qm, R, Rm, Sm, T3, U3, Um, V3, Vm, Wm, Y, Ym, Z3, am, b, bm
   local cm, e3, fm, g, g3, gm, h, hm, im, jm, k, km, lm, mm, n3, nm, om, p, pm, qm
   local r3, rm, sm, tm, um, v3, wm, xm, ym, zm
+  local mmbToggleGui, mmbToggleWindow
   local j3 = {}
   g = "mmb hub"
   F = "v1.1"
@@ -85,7 +86,7 @@ local function fn_12705080(...)
     if I then
       D = {
         Title = g,
-        Content = "RoChess not found. This script only works in RoChess!",
+        Content = "Không tìm thấy RoChess. Script này chỉ hoạt động trong game RoChess!",
         Icon = "x",
         Duration = 5
       }
@@ -110,7 +111,7 @@ local function fn_12705080(...)
         D = p
       end
       if D then
-        p = { Title = g, Content = "Client module not found.", Icon = "x", Duration = 5 }
+        p = { Title = g, Content = "Không tìm thấy module client.", Icon = "x", Duration = 5 }
         R = up_003:Notify(p)
         return
       else
@@ -151,7 +152,7 @@ local function fn_12705080(...)
           games = 0,
           lastMove = "-",
           lastEngine = "-",
-          state = "Idle"
+          state = "Chờ"
         }
         up_014 = Um
         Um = function()
@@ -159,7 +160,7 @@ local function fn_12705080(...)
         up_015 = Um
         ym = function(p1, p2, p3, p4, p5)
           local Z, d
-          Z = string.format("State: %s\nLast move: %s (%s)\nMoves sent: %d  |  Games: %d", up_014.state, up_014.lastMove, up_014.lastEngine, up_014.moves, up_014.games)
+          Z = string.format("Trạng thái: %s\nNước đi gần nhất: %s (%s)\nSố nước đã đi: %d  |  Số ván: %d", up_014.state, up_014.lastMove, up_014.lastEngine, up_014.moves, up_014.games)
           d = Z
           Z = pcall(up_015, d)
         end
@@ -629,7 +630,7 @@ local function fn_12705080(...)
                 Z = O
               end
               if Z then
-                up_014.state = "Waiting for opponent"
+                up_014.state = "Đang chờ đối thủ"
               end
               return
             else
@@ -637,7 +638,7 @@ local function fn_12705080(...)
               O = d.ucis
               Z = #O
               O = Z
-              up_014.state = "Thinking..."
+              up_014.state = "Đang tính toán..."
               g = up_016()
               Z = { up_013.engine }
               g = Z
@@ -696,7 +697,7 @@ local function fn_12705080(...)
                         h = k
                       end
                       Z[G] = h
-                      up_014.state = "Move sent"
+                      up_014.state = "Đã đi nước"
                       F = true
                       break
                     else
@@ -726,7 +727,7 @@ local function fn_12705080(...)
                 b = f
               end
               if b then
-                up_014.state = "No move found, retrying"
+                up_014.state = "Không tìm thấy nước đi, đang thử lại"
                 w = os.clock()
                 b = w + 2
                 up_024 = b
@@ -790,7 +791,7 @@ local function fn_12705080(...)
                 up_014.games = g
               end
               up_030 = true
-              up_014.state = "Game over, re-queueing"
+              up_014.state = "Hết ván, đang tìm trận mới"
               g = up_016()
               O = d
               E = task.wait(up_013.queueDelay)
@@ -834,7 +835,7 @@ local function fn_12705080(...)
               end
               if E then
                 up_030 = true
-                up_014.state = "Searching for a game"
+                up_014.state = "Đang tìm trận"
                 b = up_016()
                 b = pcall(up_009.startSearch, up_009.selectedTc)
                 b = task.wait(3)
@@ -983,7 +984,7 @@ local function fn_12705080(...)
           Title = g,
           CornerRadius = U3,
           StrokeThickness = 3,
-          Enabled = true,
+          Enabled = false,
           Draggable = true,
           OnlyMobile = false,
           Scale = 0.5,
@@ -1009,24 +1010,191 @@ local function fn_12705080(...)
         }
         Ym = up_003:CreateWindow(fm)
         up_033 = Ym
+        do
+          local uis = game:GetService("UserInputService")
+          local players = game:GetService("Players")
+          local guiName = "MMBHubToggleGui"
+          local function destroyExisting(container)
+            if not container then
+              return
+            end
+            pcall(function()
+              local old = container:FindFirstChild(guiName)
+              if old then
+                old:Destroy()
+              end
+            end)
+          end
+          local targetParent
+          pcall(function()
+            if gethui then
+              targetParent = gethui()
+            end
+          end)
+          local coreGui
+          pcall(function()
+            coreGui = game:GetService("CoreGui")
+          end)
+          local playerGui
+          pcall(function()
+            local lp = players.LocalPlayer
+            if lp then
+              playerGui = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
+            end
+          end)
+          destroyExisting(targetParent)
+          destroyExisting(coreGui)
+          destroyExisting(playerGui)
+          if not targetParent then
+            targetParent = coreGui or playerGui
+          end
+          local gui = Instance.new("ScreenGui")
+          gui.Name = guiName
+          gui.ResetOnSpawn = false
+          gui.IgnoreGuiInset = true
+          gui.DisplayOrder = 999999
+          gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+          local parented = pcall(function()
+            gui.Parent = targetParent
+          end)
+          if not parented and playerGui then
+            pcall(function()
+              gui.Parent = playerGui
+            end)
+          end
+          local btn = Instance.new("TextButton")
+          btn.Name = "ToggleButton"
+          btn.Size = UDim2.fromOffset(112, 38)
+          btn.Position = UDim2.new(0, 14, 0.5, -19)
+          btn.BackgroundColor3 = Color3.fromHex("#161618")
+          btn.BackgroundTransparency = 0.08
+          btn.BorderSizePixel = 0
+          btn.AutoButtonColor = false
+          btn.Font = Enum.Font.GothamBold
+          btn.TextSize = 13
+          btn.TextColor3 = Color3.fromHex("#F5F5F5")
+          btn.Text = "Ẩn Menu"
+          btn.Parent = gui
+          local corner = Instance.new("UICorner")
+          corner.CornerRadius = UDim.new(1, 0)
+          corner.Parent = btn
+          local stroke = Instance.new("UIStroke")
+          stroke.Color = Color3.fromHex("#FF8200")
+          stroke.Thickness = 1.6
+          stroke.Transparency = 0.1
+          stroke.Parent = btn
+          local padding = Instance.new("UIPadding")
+          padding.PaddingLeft = UDim.new(0, 18)
+          padding.PaddingRight = UDim.new(0, 8)
+          padding.Parent = btn
+          local dot = Instance.new("Frame")
+          dot.Name = "StatusDot"
+          dot.Size = UDim2.fromOffset(8, 8)
+          dot.Position = UDim2.new(0, -6, 0.5, -4)
+          dot.BackgroundColor3 = Color3.fromHex("#FF8200")
+          dot.BorderSizePixel = 0
+          dot.Parent = btn
+          local dotCorner = Instance.new("UICorner")
+          dotCorner.CornerRadius = UDim.new(1, 0)
+          dotCorner.Parent = dot
+          local isOpen = true
+          local function updateToggleVisual()
+            if isOpen then
+              btn.Text = "Ẩn Menu"
+              stroke.Color = Color3.fromHex("#FF8200")
+              dot.BackgroundColor3 = Color3.fromHex("#FF8200")
+            else
+              btn.Text = "Mở Menu"
+              stroke.Color = Color3.fromHex("#71717A")
+              dot.BackgroundColor3 = Color3.fromHex("#71717A")
+            end
+          end
+          mmbToggleWindow = function()
+            pcall(function()
+              up_033:Toggle()
+            end)
+            isOpen = not isOpen
+            updateToggleVisual()
+          end
+          local dragging = false
+          local dragMoved = false
+          local dragStart = Vector3.new(0, 0, 0)
+          local startPos = btn.Position
+          local activeInput = nil
+          local beginConn = btn.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+              dragging = true
+              dragMoved = false
+              dragStart = input.Position
+              startPos = btn.Position
+              activeInput = input
+            end
+          end)
+          local changeConn = uis.InputChanged:Connect(function(input)
+            if not dragging then
+              return
+            end
+            local isMove = input.UserInputType == Enum.UserInputType.MouseMovement
+              or (input.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+            if not isMove then
+              return
+            end
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 6 then
+              dragMoved = true
+            end
+            local newX = startPos.X.Offset + delta.X
+            local newY = startPos.Y.Offset + delta.Y
+            local cam = workspace.CurrentCamera
+            if cam then
+              local vp = cam.ViewportSize
+              local maxX = math.max(0, vp.X - btn.AbsoluteSize.X)
+              local maxY = math.max(0, vp.Y - btn.AbsoluteSize.Y)
+              local absX = math.clamp(startPos.X.Scale * vp.X + newX, 0, maxX)
+              local absY = math.clamp(startPos.Y.Scale * vp.Y + newY, 0, maxY)
+              btn.Position = UDim2.fromOffset(absX, absY)
+            else
+              btn.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+            end
+          end)
+          local endConn = uis.InputEnded:Connect(function(input)
+            if not dragging then
+              return
+            end
+            local isSameEnd = (input == activeInput)
+              or (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)
+            if not isSameEnd then
+              return
+            end
+            dragging = false
+            activeInput = nil
+            if not dragMoved then
+              mmbToggleWindow()
+            end
+          end)
+          table.insert(up_004, beginConn)
+          table.insert(up_004, changeConn)
+          table.insert(up_004, endConn)
+          mmbToggleGui = gui
+        end
         lm = Color3.fromHex("#FF8200")
         km = { Title = F, Icon = "youtube", Color = lm, Border = true }
         fm = up_033:Tag(km)
         sm = Color3.fromHex("#3B82F6")
-        km = { Title = "PATCHED", Icon = "wrench", Color = sm, Border = true }
+        km = { Title = "ĐÃ VÁ", Icon = "wrench", Color = sm, Border = true }
         fm = up_033:Tag(km)
         sm = Color3.fromHex("#22C55E")
-        km = { Title = "FREE", Icon = "badge-check", Color = sm, Border = true }
+        km = { Title = "MIỄN PHÍ", Icon = "badge-check", Color = sm, Border = true }
         fm = up_033:Tag(km)
         Ym = {}
         sm = up_032("house", "home")
         mm = Color3.fromHex("#FF8200")
-        Gm = { Title = "Home", Icon = sm, IconColor = mm, IconShape = "Circle" }
+        Gm = { Title = "Trang chủ", Icon = sm, IconColor = mm, IconShape = "Circle" }
         Jm = up_033:Tab(Gm)
         Ym.Home = Jm
         sm = up_032("crown", "house")
         mm = Color3.fromHex("#FF8200")
-        Gm = { Title = "Main", Icon = sm, IconColor = mm, IconShape = "Circle" }
+        Gm = { Title = "Chính", Icon = sm, IconColor = mm, IconShape = "Circle" }
         Jm = up_033:Tab(Gm)
         Ym.Auto = Jm
         sm = up_032("cpu", "info")
@@ -1036,7 +1204,7 @@ local function fn_12705080(...)
         Ym.Eng = Jm
         sm = up_032("info")
         mm = Color3.fromHex("#FF8200")
-        Gm = { Title = "Misc", Icon = sm, IconColor = mm, IconShape = "Circle" }
+        Gm = { Title = "Khác", Icon = sm, IconColor = mm, IconShape = "Circle" }
         Jm = up_033:Tab(Gm)
         Ym.Misc = Jm
         Bm = function(p1, p2, p3)
@@ -1048,7 +1216,7 @@ local function fn_12705080(...)
             Z = setclipboard(up_039)
           end
           Z = pcall(g)
-          g = { Title = p1, Content = "Link copied to clipboard!", Icon = "check", Duration = 2 }
+          g = { Title = p1, Content = "Đã sao chép liên kết vào bộ nhớ tạm!", Icon = "check", Duration = 2 }
           Z = up_003:Notify(g)
         end
         fm = function(p1, p2, p3, p4, p5, p6, p7, p8)
@@ -1097,47 +1265,47 @@ local function fn_12705080(...)
         up_034 = Gm
         up_035 = Bm
         hm = Ym.Home
-        Bm = km(hm, "Patched - v1.1 (latest)", "wrench")
+        Bm = km(hm, "Đã vá - v1.1 (mới nhất)", "wrench")
         hm = Bm.Paragraph
         Cm = {
-          Title = "This build is up to date",
-          Desc = "RoChess v1.1 is patched for the latest game update. If you are on v1.0 and moves stopped being played, update to this version."
+          Title = "Bản dựng này là mới nhất",
+          Desc = "RoChess v1.1 đã được vá cho bản cập nhật mới nhất của game. Nếu bạn đang dùng v1.0 và bị lỗi không đi được quân, hãy cập nhật lên bản này."
         }
         hm = hm(Bm, Cm)
         hm = Bm.Paragraph
         Cm = {
-          Title = "Why v1.0 stopped working",
-          Desc = "A recent game update changed how the client submits moves. Each move is now packed into a session-keyed payload and sent through a remote whose name rotates every build. The old plain move message is no longer accepted server-side, so v1.0 kept calculating moves but none of them landed."
+          Title = "Vì sao v1.0 ngừng hoạt động",
+          Desc = "Bản cập nhật gần đây đã thay đổi cách client gửi nước đi. Mỗi nước đi giờ được đóng gói theo khóa phiên (session key) và gửi qua remote đổi tên sau mỗi bản build. Tin nhắn nước đi cũ không còn được server chấp nhận, khiến v1.0 vẫn tính nước nhưng không thể gửi đi."
         }
         hm = hm(Bm, Cm)
         hm = Bm.Paragraph
         Cm = {
-          Title = "What changed in v1.1",
-          Desc = "Moves now go through the client's own move handler, so the game builds the payload itself and the script no longer depends on remote names or the message format. Also fixed: the start position is now read from the session engine (it is nil on the session object in this build). Added an engine selector with fallback, move delay, and queueing through the game's own flow."
+          Title = "Thay đổi ở bản v1.1",
+          Desc = "Nước đi hiện đi qua chính bộ xử lý của client, để game tự tạo payload nên script không còn phụ thuộc tên remote hay định dạng gói tin. Đã sửa: thế cờ ban đầu được đọc từ session engine (vốn bị nil trên object phiên ở bản này). Bổ sung chọn engine kèm dự phòng, độ trễ nước đi và tự tìm trận theo luồng gốc của game."
         }
         hm = hm(Bm, Cm)
         hm = Bm.Paragraph
         Cm = {
-          Title = "Heads up",
-          Desc = "The game can change this again at any time. Automated play is used at your own risk."
+          Title = "Lưu ý",
+          Desc = "Game có thể thay đổi cơ chế này bất cứ lúc nào. Bạn tự chịu trách nhiệm khi sử dụng tính năng tự động chơi."
         }
         hm = hm(Bm, Cm)
         Cm = Ym.Home
-        hm = km(Cm, "100% Free Script", "shield-check")
+        hm = km(Cm, "Script Miễn Phí 100%", "shield-check")
         Cm = hm.Paragraph
         lm = {
-          Title = "This script is free",
-          Desc = "No key system, no payments, no subscription. It was never sold and it never will be."
+          Title = "Script này hoàn toàn miễn phí",
+          Desc = "Không hệ thống key, không thu phí, không đăng ký trả tiền. Script chưa bao giờ và sẽ không bao giờ bị bán."
         }
         Cm = Cm(hm, lm)
         Cm = hm.Paragraph
         lm = {
-          Title = "Found a version with a key? It's a scam",
-          Desc = "If someone is asking you for a key, money, or to complete tasks to use this script, you're looking at a fake copy. Don't pay, don't enter your info. Only trust the official links below."
+          Title = "Thấy bản bắt nhập key? Đó là giả mạo",
+          Desc = "Nếu ai đó đòi bạn key, tiền hoặc làm nhiệm vụ để dùng script này thì đó là bản giả. Đừng trả tiền và đừng nhập thông tin cá nhân. Chỉ tin tưởng các liên kết chính thức bên dưới."
         }
         Cm = Cm(hm, lm)
         lm = Ym.Home
-        Cm = km(lm, "Official Links", "link")
+        Cm = km(lm, "Liên kết chính thức", "link")
         lm = Cm.Group
         lm = lm(Cm)
         sm = lm.Button
@@ -1147,7 +1315,7 @@ local function fn_12705080(...)
         end
         Wm = {
           Title = "YouTube",
-          Desc = "Ransblox Scripts - subscribe for more scripts",
+          Desc = "Ransblox Scripts - đăng ký để xem thêm script",
           Icon = "youtube",
           Color = "Red",
           Callback = pm
@@ -1156,17 +1324,17 @@ local function fn_12705080(...)
         sm = lm.Button
         Rm = function()
           local Z
-          Z = up_035("Website", up_002)
+          Z = up_035("Trang web", up_002)
         end
         Wm = {
-          Title = "Website",
-          Desc = "ransblox.net - script hub & request page",
+          Title = "Trang web",
+          Desc = "ransblox.net - kho script & trang yêu cầu",
           Icon = "globe",
           Callback = Rm
         }
         sm = sm(lm, Wm)
         Wm = Ym.Auto
-        sm = fm(Wm, "Auto Play", "crown")
+        sm = fm(Wm, "Tự động chơi", "crown")
         am = function(p1, p2, p3, p4, p5, p6)
           local E, O, Z, g
           up_013.autoPlay = p1
@@ -1174,19 +1342,19 @@ local function fn_12705080(...)
           Z = "state"
           E = p1
           if p1 then
-            E = "Running"
+            E = "Đang chạy"
           end
           O = E
           if not (E) then
-            O = "Paused"
+            O = "Tạm dừng"
           end
           g[Z] = O
           Z = up_016()
         end
         Wm = sm.Toggle
         mm = {
-          Title = "Auto Play",
-          Desc = "Plays your side of the board automatically.",
+          Title = "Tự động chơi",
+          Desc = "Tự động đánh các nước đi cho phe của bạn.",
           Value = true,
           Callback = am
         }
@@ -1195,8 +1363,8 @@ local function fn_12705080(...)
           up_013.autoQueue = p1
         end
         mm = {
-          Title = "Auto Queue",
-          Desc = "Starts the next game when the current one ends.",
+          Title = "Tự động tìm trận",
+          Desc = "Tự động bắt đầu ván mới khi ván hiện tại kết thúc.",
           Value = true,
           Callback = am
         }
@@ -1245,11 +1413,11 @@ local function fn_12705080(...)
         end
         Qm = table.sort(up_036)
         cm = "Title"
-        Pm = "Time Control"
+        Pm = "Thời gian ván đấu"
         xm = "Flag"
         Dm = "RoChessTC"
         Rm = "Desc"
-        am = "Time control used when queueing for a new game."
+        am = "Thiết lập thời gian dùng khi tìm trận mới."
         pm = "Values"
         um = up_036
         Lm = "Value"
@@ -1286,16 +1454,16 @@ local function fn_12705080(...)
           up_013.queueDelay = O
         end
         Qm = {
-          Title = "Queue Delay",
+          Title = "Độ trễ tìm trận",
           Flag = "RoChessQueueDelay",
-          Desc = "Seconds to wait after a game ends before queueing again.",
+          Desc = "Số giây chờ sau khi kết thúc ván trước khi tìm trận mới.",
           Step = 0.5,
           Value = H3,
           Callback = r3
         }
         Im = Im(sm, Qm)
         Im = sm.Paragraph
-        Qm = { Title = "Status", Desc = "State: Idle" }
+        Qm = { Title = "Trạng thái", Desc = "Trạng thái: Chờ" }
         Im = Im(sm, Qm)
         up_037 = Im
         Im = function(p1, p2, p3, p4, p5, p6)
@@ -1324,7 +1492,7 @@ local function fn_12705080(...)
         xm = {
           Title = "Engine",
           Flag = "RoChessEngine",
-          Desc = "Evaluation backend. Entries marked (cloud) send the current position (FEN) to a third-party API. The local bot runs inside the game and sends nothing.",
+          Desc = "Bộ máy tính nước đi. Mục ghi (cloud) sẽ gửi thế cờ (FEN) tới API bên thứ ba. Bot nội bộ chạy trực tiếp trong game và không gửi dữ liệu ra ngoài.",
           Values = zm,
           Value = nm,
           Callback = N3
@@ -1335,8 +1503,8 @@ local function fn_12705080(...)
           up_013.fallback = p1
         end
         xm = {
-          Title = "Fallback to Local Bot",
-          Desc = "If a cloud engine fails or times out, use the local bot for that move.",
+          Title = "Chuyển sang Bot nội bộ khi lỗi",
+          Desc = "Nếu engine cloud lỗi hoặc quá thời gian, tự động dùng bot nội bộ cho nước đi đó.",
           Value = true,
           Callback = n3
         }
@@ -1351,9 +1519,9 @@ local function fn_12705080(...)
           up_013.depth = g
         end
         xm = {
-          Title = "Depth",
+          Title = "Độ sâu (Depth)",
           Flag = "RoChessDepth",
-          Desc = "Search depth. Cloud engines cap this on their side (stockfish.online: 15, chess-api.com: 18).",
+          Desc = "Độ sâu tính toán. Engine cloud giới hạn tối đa phía server (stockfish.online: 15, chess-api.com: 18).",
           Step = 1,
           Value = N3,
           Callback = v3
@@ -1369,9 +1537,9 @@ local function fn_12705080(...)
           up_013.think = g
         end
         xm = {
-          Title = "Think Time",
+          Title = "Thời gian nghĩ",
           Flag = "RoChessThink",
-          Desc = "Time budget per move in seconds (local bot) and request budget (cloud).",
+          Desc = "Giới hạn giây cho mỗi nước (bot nội bộ) và thời gian chờ phản hồi (cloud).",
           Step = 1,
           Value = N3,
           Callback = v3
@@ -1386,9 +1554,9 @@ local function fn_12705080(...)
           up_013.moveDelay = O
         end
         xm = {
-          Title = "Move Delay",
+          Title = "Độ trễ nước đi",
           Flag = "RoChessMoveDelay",
-          Desc = "Seconds to wait before a move is submitted.",
+          Desc = "Số giây chờ trước khi gửi nước đi.",
           Step = 0.1,
           Value = N3,
           Callback = v3
@@ -1403,9 +1571,9 @@ local function fn_12705080(...)
           up_013.rating = g
         end
         xm = {
-          Title = "Local Bot Rating",
+          Title = "Elo Bot nội bộ",
           Flag = "RoChessRating",
-          Desc = "Strength of the local bot (only used by the Game Bot engine).",
+          Desc = "Sức mạnh của bot nội bộ (chỉ áp dụng khi dùng engine Game Bot).",
           Step = 100,
           Value = N3,
           Callback = v3
@@ -1413,15 +1581,15 @@ local function fn_12705080(...)
         Pm = cm.Slider
         Pm = Pm(cm, xm)
         xm = Ym.Misc
-        Pm = fm(xm, "Interface", "palette")
+        Pm = fm(xm, "Giao diện", "palette")
         xm = Pm.Toggle
         r3 = function(p1, p2, p3, p4, p5)
           local Z
           Z = up_033:ToggleTransparency(p1)
         end
         Dm = {
-          Title = "Glass Mode",
-          Desc = "Makes the window slightly transparent",
+          Title = "Chế độ kính mờ",
+          Desc = "Làm cửa sổ trong suốt nhẹ",
           Value = false,
           Callback = r3
         }
@@ -1433,8 +1601,8 @@ local function fn_12705080(...)
           Z = up_033:SetUIScale(p1)
         end
         Dm = {
-          Title = "UI Scale",
-          Desc = "Lower it if the GUI is too big on mobile",
+          Title = "Tỉ lệ giao diện",
+          Desc = "Giảm xuống nếu menu quá lớn trên điện thoại",
           Step = 0.05,
           Value = r3,
           Callback = V3
@@ -1457,22 +1625,26 @@ local function fn_12705080(...)
             Z = O
           end
           if Z then
-            Z = up_033:Toggle()
+            if mmbToggleWindow then
+              mmbToggleWindow()
+            else
+              Z = up_033:Toggle()
+            end
           end
         end
         Dm = {
-          Title = "Toggle GUI",
-          Desc = "Key to show/hide the window",
+          Title = "Ẩn/Hiện Menu",
+          Desc = "Phím tắt để ẩn/hiện cửa sổ",
           Value = "RightControl",
           Callback = r3
         }
         xm = xm(Pm, Dm)
         Dm = Ym.Misc
-        xm = fm(Dm, "Config", "save")
+        xm = fm(Dm, "Cấu hình", "save")
         Dm = xm.Paragraph
         Rm = {
-          Title = "Auto-save",
-          Desc = "Dropdowns and sliders with a Flag are saved automatically whenever you change them, and loaded back next time you join."
+          Title = "Tự động lưu",
+          Desc = "Các mục chọn và thanh trượt có lưu trữ sẽ tự động lưu mỗi khi bạn thay đổi và tự tải lại ở lần vào game sau."
         }
         Dm = Dm(xm, Rm)
         up_038 = Dm
@@ -1489,20 +1661,20 @@ local function fn_12705080(...)
             end
             Z = pcall(d)
             if Z then
-              O = { Title = "Config", Content = "Settings saved!", Icon = "check", Duration = 2 }
+              O = { Title = "Cấu hình", Content = "Đã lưu cài đặt!", Icon = "check", Duration = 2 }
               Z = up_003:Notify(O)
               O = function()
                 local Z
-                Z = up_038:SetDesc("Last saved just now.")
+                Z = up_038:SetDesc("Vừa lưu cách đây ít giây.")
               end
               Z = pcall(O)
             else
-              O = { Title = "Config", Content = "Couldn't save settings.", Icon = "x", Duration = 3 }
+              O = { Title = "Cấu hình", Content = "Không thể lưu cài đặt.", Icon = "x", Duration = 3 }
               Z = up_003:Notify(O)
             end
           end
         end
-        pm = { Title = "Save Now", Desc = "Save your current settings", Icon = "save", Callback = v3 }
+        pm = { Title = "Lưu ngay", Desc = "Lưu lại cài đặt hiện tại", Icon = "save", Callback = v3 }
         am = am(Dm, pm)
         am = Dm.Button
         v3 = function(p1)
@@ -1515,15 +1687,15 @@ local function fn_12705080(...)
             end
             Z = pcall(d)
             if Z then
-              O = { Title = "Config", Content = "Settings loaded!", Icon = "check", Duration = 2 }
+              O = { Title = "Cấu hình", Content = "Đã tải cài đặt!", Icon = "check", Duration = 2 }
               Z = up_003:Notify(O)
             else
-              O = { Title = "Config", Content = "No saved settings found.", Icon = "x", Duration = 3 }
+              O = { Title = "Cấu hình", Content = "Không tìm thấy cài đặt đã lưu.", Icon = "x", Duration = 3 }
               Z = up_003:Notify(O)
             end
           end
         end
-        pm = { Title = "Load Saved", Desc = "Load your last saved settings", Icon = "upload", Callback = v3 }
+        pm = { Title = "Tải cấu hình", Desc = "Tải lại cài đặt đã lưu gần nhất", Icon = "upload", Callback = v3 }
         am = am(Dm, pm)
         am = function(p1, p2, p3, p4, p5)
           local up_042
@@ -1549,6 +1721,12 @@ local function fn_12705080(...)
               b = pcall(o)
               g, F = d(O, g)
             end
+            if mmbToggleGui then
+              pcall(function()
+                mmbToggleGui:Destroy()
+              end)
+              mmbToggleGui = nil
+            end
             O = function(p1, p2)
               local Z
               Z = up_033:Destroy()
@@ -1564,14 +1742,14 @@ local function fn_12705080(...)
         pm = fm(um, "Script", "power")
         um = pm.Button
         Lm = {
-          Title = "Unload Script",
-          Desc = "Removes the GUI and stops everything",
+          Title = "Gỡ Script",
+          Desc = "Xóa giao diện và dừng toàn bộ hoạt động",
           Icon = "x",
           Callback = am
         }
         um = um(pm, Lm)
         um = Ym.Misc
-        N3 = "Made by Ransblox Scripts • " .. F
+        N3 = "Tạo bởi Ransblox Scripts • " .. F
         H3 = { Title = g, Desc = N3 }
         Lm = um.Paragraph
         Lm = Lm(um, H3)
@@ -1583,11 +1761,11 @@ local function fn_12705080(...)
           Lm = up_033.ConfigManager.CreateConfig
           Lm = Lm(up_033.ConfigManager, "default", true)
         end
-        up_014.state = "Running"
+        up_014.state = "Đang chạy"
         Lm = up_016()
         N3 = " " .. F
         r3 = g .. N3
-        H3 = { Title = r3, Content = "Patched for the latest game update.", Icon = "check", Duration = 4 }
+        H3 = { Title = r3, Content = "Đã vá cho bản cập nhật mới nhất của game.", Icon = "check", Duration = 4 }
         Lm = up_003:Notify(H3)
         return
       end
