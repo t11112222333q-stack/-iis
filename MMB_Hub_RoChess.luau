@@ -994,7 +994,7 @@ local function fn_12705080(...)
         fm = {
           Title = g,
           Author = "Ransblox Scripts",
-          Icon = "youtube",
+          Icon = "rbxassetid://101126075036384",
           Theme = "RansBlox",
           NewElements = true,
           Folder = "RoChess",
@@ -1064,8 +1064,8 @@ local function fn_12705080(...)
           end
           local btn = Instance.new("TextButton")
           btn.Name = "ToggleButton"
-          btn.Size = UDim2.fromOffset(112, 38)
-          btn.Position = UDim2.new(0, 14, 0.5, -19)
+          btn.Size = UDim2.fromOffset(124, 40)
+          btn.Position = UDim2.new(0, 14, 0.5, -20)
           btn.BackgroundColor3 = Color3.fromHex("#161618")
           btn.BackgroundTransparency = 0.08
           btn.BorderSizePixel = 0
@@ -1084,29 +1084,34 @@ local function fn_12705080(...)
           stroke.Transparency = 0.1
           stroke.Parent = btn
           local padding = Instance.new("UIPadding")
-          padding.PaddingLeft = UDim.new(0, 18)
-          padding.PaddingRight = UDim.new(0, 8)
+          padding.PaddingLeft = UDim.new(0, 34)
+          padding.PaddingRight = UDim.new(0, 10)
           padding.Parent = btn
-          local dot = Instance.new("Frame")
-          dot.Name = "StatusDot"
-          dot.Size = UDim2.fromOffset(8, 8)
-          dot.Position = UDim2.new(0, -6, 0.5, -4)
-          dot.BackgroundColor3 = Color3.fromHex("#FF8200")
-          dot.BorderSizePixel = 0
-          dot.Parent = btn
-          local dotCorner = Instance.new("UICorner")
-          dotCorner.CornerRadius = UDim.new(1, 0)
-          dotCorner.Parent = dot
+          local logo = Instance.new("ImageLabel")
+          logo.Name = "Logo"
+          logo.Size = UDim2.fromOffset(26, 26)
+          logo.Position = UDim2.new(0, -27, 0.5, -13)
+          logo.BackgroundTransparency = 1
+          logo.Image = "rbxassetid://101126075036384"
+          logo.ScaleType = Enum.ScaleType.Crop
+          logo.Parent = btn
+          local logoCorner = Instance.new("UICorner")
+          logoCorner.CornerRadius = UDim.new(1, 0)
+          logoCorner.Parent = logo
+          local logoStroke = Instance.new("UIStroke")
+          logoStroke.Color = Color3.fromHex("#FF8200")
+          logoStroke.Thickness = 1.2
+          logoStroke.Parent = logo
           local isOpen = true
           local function updateToggleVisual()
             if isOpen then
               btn.Text = "Ẩn Menu"
               stroke.Color = Color3.fromHex("#FF8200")
-              dot.BackgroundColor3 = Color3.fromHex("#FF8200")
+              logoStroke.Color = Color3.fromHex("#FF8200")
             else
               btn.Text = "Mở Menu"
               stroke.Color = Color3.fromHex("#71717A")
-              dot.BackgroundColor3 = Color3.fromHex("#71717A")
+              logoStroke.Color = Color3.fromHex("#71717A")
             end
           end
           mmbToggleWindow = function()
